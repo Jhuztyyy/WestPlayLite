@@ -89,12 +89,7 @@ export function Companion() {
   )
 }
 
-const SECTIONS: SectionId[][] = [
-  ['screen', 'controls', 'customize'],
-  ['accounts'],
-  ['setup', 'about'],
-  ['support'],
-]
+const SECTIONS: SectionId[][] = [['screen', 'controls', 'customize'], ['accounts'], ['setup', 'about'], ['support']]
 /** The sections in order: the tutorial's tour goes through them. */
 const TOUR = SECTIONS.flat()
 
@@ -452,11 +447,11 @@ function SectionList({
 
   let place = 2
   return (
-    <nav ref={list} className="cp-list" aria-label="WestPlay">
+    <nav ref={list} className="cp-list" aria-label="WestPlay Lite">
       <header className="cp-brand ob-in" style={n(0)}>
         <img src="/westplay.png" alt="" />
         <span>
-          <b>WestPlay</b>
+          <b>WestPlay Lite</b>
           <span className="cp-state" data-state={state}>
             <i />
             {cw.state[state]}
@@ -549,7 +544,10 @@ function useVersion(): string {
   const [version, setVersion] = useState('')
   useEffect(() => {
     // WestPlay Lite 1.0.0, from WestPlay 2.4.1.
-    appVersion().then((version) => setVersion(`${version} (2.4.1)`), () => setVersion(''))
+    appVersion().then(
+      (version) => setVersion(`${version} (2.4.1)`),
+      () => setVersion(''),
+    )
   }, [])
   return version
 }

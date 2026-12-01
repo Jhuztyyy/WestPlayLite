@@ -14,7 +14,9 @@
   width: 130%;
   height: 130%;
   object-fit: cover;
-  filter: blur(80px) saturate(150%);
+  /* WestPlay Lite: a lighter blur, with no colour pass of its own (the wash under it is soft already): a blur's
+     cost grows with its radius, and the cover is drawn again with it at every song. */
+  filter: blur(36px);
 }
 
 .music-backdrop::after {
@@ -176,8 +178,8 @@
   height: 100%;
   background: var(--text);
   transform-origin: left;
-  /* Matches the clock's tick (MusicApp.tsx), so the bar glides between updates. */
-  transition: transform 250ms linear;
+  /* WestPlay Lite: no glide between the clock's ticks (MusicApp.tsx): a bar that moves all the time is a page that
+     is drawn and captured all the time. */
 }
 
 .music-extras {

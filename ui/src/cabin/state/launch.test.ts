@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { carriesLaunch, type Launch, launchFor, transitionKind } from './launch'
+import { carriesLaunch, type Launch, launchFor, motionFor, transitionKind } from './launch'
 import type { Route } from './navigation'
 
 const home: Route = { kind: 'home' }
@@ -60,5 +60,27 @@ describe('transitionKind', () => {
     expect(transitionKind({ app: 'music', origin: 'home', direction: 'open' })).toBe('open')
     expect(transitionKind({ app: 'music', origin: 'sidebar', direction: 'close' })).toBe('close')
     expect(transitionKind(null)).toBe('switch')
+  })
+})
+
+describe('WestPlay Lite motion', () => {
+  const home: Route = { kind: 'home' }
+  const dashboard: Route = { kind: 'dashboard' }
+  const app = (id: string) => ({ kind: 'app', app: id }) as unknown as Route
+
+  it('opens an app from Home, the Dashboard or another app', () => {
+    expect(motionFor(home, app('music'))).toBe('open')
+    expect(motionFor(dashboard, app('music'))).toBe('open')
+    expect(motionFor(app('music'), app('youtube'))).toBe('open')
+  })
+
+  it('closes an app towards Home or the Dashboard', () => {
+    expect(motionFor(app('music'), home)).toBe('close')
+    expect(motionFor(app('music'), dashboard)).toBe('close')
+  })
+
+  it('moves nothing between Home and the Dashboard, or within one app', () => {
+    expect(motionFor(home, dashboard)).toBeNull()
+    expect(motionFor(app('music'), app('music'))).toBeNull()
   })
 })

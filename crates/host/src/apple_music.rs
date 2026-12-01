@@ -83,6 +83,12 @@ pub enum Command {
     Add {
         id: String,
     },
+    /// WestPlay Lite: a song, album or playlist (`id`) queued after the one playing (`next`), or at the end.
+    Queue {
+        id: String,
+        #[serde(default)]
+        next: bool,
+    },
 }
 
 impl Command {
@@ -855,6 +861,10 @@ mod tests {
         assert_eq!(
             serde_json::from_str::<Command>(r#"{"action":"favorite","id":"songs:9","on":true}"#).unwrap(),
             Command::Favorite { id: "songs:9".into(), on: true }
+        );
+        assert_eq!(
+            serde_json::from_str::<Command>(r#"{"action":"queue","id":"songs:9","next":true}"#).unwrap(),
+            Command::Queue { id: "songs:9".into(), next: true }
         );
         assert_eq!(serde_json::from_str::<Command>(r#"{"action":"start"}"#).unwrap(), Command::Start);
         assert!(serde_json::from_str::<Command>(r#"{"action":"explode"}"#).is_err());

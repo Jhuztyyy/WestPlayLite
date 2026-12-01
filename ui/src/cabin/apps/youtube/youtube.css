@@ -1541,3 +1541,129 @@
   width: 26px;
   height: 26px;
 }
+
+/* WestPlay Lite: a video's menu (VideoMenu.tsx): a plain card where the video was pressed, nothing blurred. */
+.yt-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+.yt-menu {
+  position: fixed;
+  width: 240px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border-radius: 16px;
+  background: #2b2b30;
+  color: #fff;
+  box-shadow:
+    0 8px 28px rgb(0 0 0 / 0.4),
+    inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+
+.appearance-light .yt-menu {
+  background: #f4f4f7;
+  color: #111;
+  box-shadow:
+    0 8px 28px rgb(0 0 0 / 0.22),
+    inset 0 0 0 1px rgb(0 0 0 / 0.1);
+}
+
+.yt-menu-title {
+  padding: 8px 12px 6px;
+  font-size: 14px;
+  opacity: 0.65;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.yt-menu button {
+  padding: 12px;
+  border-radius: 10px;
+  text-align: left;
+  font-size: 18px;
+}
+
+.yt-menu button:active {
+  background: rgb(128 128 128 / 0.28);
+}
+
+.yt-menu button:disabled {
+  opacity: 0.35;
+}
+
+/* --- WestPlay Lite: a narrow screen (the Scania 7"'s: about 700 units across; the buttons need about 950) ----------------
+   As YouTube's own phone player: the time above the bar, the volume a button alone (it mutes; the slider is for a
+   screen with room), and the buttons a little smaller and nearer, so the last one stays inside the margin and the
+   time stays on one line. A container query on the player itself, so it follows the screen's own size and nothing
+   is measured by script. */
+.yt-player {
+  container: yt-player / inline-size;
+}
+
+.yt-time-above {
+  display: none;
+}
+
+@container yt-player (max-width: 980px) {
+  .yt-player-top,
+  .yt-player-bottom {
+    left: 28px;
+    right: 28px;
+  }
+
+  .yt-player-bottom {
+    bottom: 24px;
+    gap: 12px;
+  }
+
+  .yt-time-above {
+    display: block;
+    font-size: calc(21px * var(--text-scale, 1));
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+  }
+
+  .yt-time-above .yt-badge.live {
+    position: static;
+  }
+
+  .yt-controls {
+    gap: 8px;
+  }
+
+  .yt-controls .yt-time {
+    display: none;
+  }
+
+  .yt-player .yt-pill {
+    height: 60px;
+    min-width: 60px;
+    border-radius: 30px;
+    padding-inline: 12px;
+  }
+
+  .yt-player .yt-round.play {
+    width: 72px;
+    height: 72px;
+  }
+
+  .yt-pill svg,
+  .yt-volume button svg {
+    width: 30px;
+    height: 30px;
+  }
+
+  .yt-player .yt-volume {
+    padding-right: 12px;
+  }
+
+  .yt-volume-slider {
+    display: none;
+  }
+}

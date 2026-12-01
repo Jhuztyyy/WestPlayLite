@@ -8,7 +8,7 @@ export type BaseScreen = 'home' | 'dashboard'
 
 export interface NavigationState {
   route: Route
-  /** The apps in the order last used, newest first; the sidebar shows each kind's last ([`sidebarApps`]). */
+  /** The apps in the order last used, newest first; the sidebar shows the first few ([`sidebarApps`]). */
   recents: AppId[]
   /** Home or the Dashboard, whichever was shown last: where the Home button leaves an app for. */
   base: BaseScreen
@@ -26,30 +26,24 @@ export type NavigationAction =
  * many others were opened since. */
 export const RECENTS_LIMIT = APP_IDS.length
 
+/** The most apps the sidebar shows (`ScreenProfile.recents` says how many of them fit the screen). */
+export const SIDEBAR_SLOT_COUNT = 4
+
 /**
- * The sidebar's slots, as CarPlay's (owner 2026-11-03): not the last opened apps but one app of each kind, the
- * last used of it: a music app, then Settings or Safari (WestPlay Lite has no Maps, Phone, Messages, Calendar or
- * Weather app). Each slot's apps, its first shown until another is used. A slot whose apps this release hasn't
+ * The sidebar's apps: the recently opened ones, newest first (WestPlay Lite's, as CarPlay's own recents; WestPlay's
+ * had one app of each kind). Opening an app (the sidebar's, Home's or the Dashboard's) puts it first, so the one in
+ * use is at the top and the others follow in the order they were left. At most `room`; an app this release hasn't
  * is left out.
  */
-const SIDEBAR_SLOTS: readonly (readonly AppId[])[] = [
-  ['music', 'spotify', 'youtubeMusic', 'player', 'podcasts'],
-  ['settings', 'safari'],
-]
-
-/** At most this many: the fourth (Calendar, Weather, Settings or Safari) only where the screen has room
- * (`ScreenProfile.recents`). */
-export const SIDEBAR_SLOT_COUNT = SIDEBAR_SLOTS.length
-
-/** The sidebar's apps: each slot's last used (`recents`, newest first) or its first, at most `room`. */
 export function sidebarApps(recents: readonly AppId[], room: number): AppId[] {
+  const seen = new Set<AppId>()
   const apps: AppId[] = []
-  for (const slot of SIDEBAR_SLOTS) {
-    const released = slot.filter(isReleasedApp)
-    if (released.length === 0) continue
-    apps.push(recents.find((app) => released.includes(app)) ?? released[0])
+  for (const app of recents) {
+    if (!isReleasedApp(app) || seen.has(app)) continue
+    seen.add(app)
+    apps.push(app)
   }
-  return apps.slice(0, Math.min(room, SIDEBAR_SLOT_COUNT))
+  return apps.slice(0, Math.max(0, Math.min(room, SIDEBAR_SLOT_COUNT)))
 }
 
 export const INITIAL_NAVIGATION: NavigationState = {

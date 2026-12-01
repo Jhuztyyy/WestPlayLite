@@ -1,27 +1,53 @@
-import { type Backdrop, type Look, useWordsOver, wordsClass } from '../apps/music/contrast'
-import { Crossfade } from '../apps/music/Crossfade'
+import { useEffect, useState } from 'react'
+import { clock } from '../apps/music/look'
 import { VideoWidget } from '../apps/youtube/VideoWidget'
-import { NextGlyph, NoteGlyph, PauseGlyph, PlayGlyph, PreviousGlyph } from '../apps/music/glyphs'
-import { TrackSlide } from '../apps/music/TrackSlide'
-import { useTrackTransition } from '../apps/music/useTrackTransition'
-import { playOrPause, skip, useSpotify, useSpotifySource } from '../apps/spotify/spotify'
 import {
+  NextGlyph,
+  NoteGlyph,
+  PauseGlyph,
+  PlayGlyph,
+  PreviousGlyph,
+  RepeatGlyph,
+  RepeatOneGlyph,
+  ShuffleGlyph,
+} from '../apps/music/glyphs'
+import {
+  cycleRepeat as cycleRepeatSpotify,
+  playOrPause,
+  skip,
+  toggleShuffle as toggleShuffleSpotify,
+  useSpotify,
+  useSpotifySource,
+} from '../apps/spotify/spotify'
+import {
+  cycleRepeat as cycleRepeatAppleMusic,
   playOrPause as playOrPauseAppleMusic,
   skip as skipAppleMusic,
+  toggleShuffle as toggleShuffleAppleMusic,
   useAppleMusic,
   useAppleMusicSource,
 } from '../apps/music/appleMusic'
 import {
+  cycleRepeat as cycleRepeatYouTubeMusic,
   playOrPause as playOrPauseYouTubeMusic,
   skip as skipYouTubeMusic,
+  toggleShuffle as toggleShuffleYouTubeMusic,
   useYouTubeMusic,
   useYouTubeMusicSource,
 } from '../apps/youtubeMusic/youtubeMusic'
-import { playOrPause as playOrPausePlayer, skip as skipPlayer, usePlayer, usePlayerSource } from '../apps/player/player'
+import {
+  cycleRepeat as cycleRepeatPlayer,
+  playOrPause as playOrPausePlayer,
+  setShuffle as setShufflePlayer,
+  skip as skipPlayer,
+  usePlayer,
+  usePlayerSource,
+} from '../apps/player/player'
 import type { MediaAction, MediaSource } from '../../shared/media'
-import { useLook } from '../state/hooks'
 import { go, useCabin } from '../state/store'
 import { useText } from '../state/text'
+import { LiteBackdrop } from '../shell/LiteBackdrop'
+import { Marquee } from '../shell/LiteMarquee'
 import { useNowPlaying } from './useNowPlaying'
 
 /**
@@ -58,6 +84,8 @@ function AppleMusicWidget({ appleMusic }: { appleMusic: NonNullable<ReturnType<t
         if (action === 'playPause') playOrPauseAppleMusic()
         else if (action === 'next') skipAppleMusic(1)
         else if (action === 'previous') skipAppleMusic(-1)
+        else if (action === 'toggleShuffle') toggleShuffleAppleMusic()
+        else if (action === 'cycleRepeat') cycleRepeatAppleMusic()
       }}
     />
   )
@@ -77,6 +105,8 @@ function YouTubeMusicWidget({ youtubeMusic }: { youtubeMusic: NonNullable<Return
         if (action === 'playPause') playOrPauseYouTubeMusic()
         else if (action === 'next') skipYouTubeMusic(1)
         else if (action === 'previous') skipYouTubeMusic(-1)
+        else if (action === 'toggleShuffle') toggleShuffleYouTubeMusic()
+        else if (action === 'cycleRepeat') cycleRepeatYouTubeMusic()
       }}
     />
   )
@@ -96,6 +126,8 @@ function PlayerWidget({ player }: { player: NonNullable<ReturnType<typeof usePla
         if (action === 'playPause') playOrPausePlayer()
         else if (action === 'next') skipPlayer(1)
         else if (action === 'previous') skipPlayer(-1)
+        else if (action === 'toggleShuffle') setShufflePlayer(player.source.shuffle !== true)
+        else if (action === 'cycleRepeat') cycleRepeatPlayer()
       }}
     />
   )
@@ -115,23 +147,17 @@ function SpotifyWidget({ spotify }: { spotify: NonNullable<ReturnType<typeof use
         if (action === 'playPause') playOrPause()
         else if (action === 'next') skip(1)
         else if (action === 'previous') skip(-1)
+        else if (action === 'toggleShuffle') toggleShuffleSpotify()
+        else if (action === 'cycleRepeat') cycleRepeatSpotify()
       }}
     />
   )
 }
 
-/** Behind Now Playing's words, in each look: the blurred cover at its opacity (dashboard.css) over the look's
- * glass, on the page behind an app (what's under the glass, roughly). */
-const WIDGET_BACKDROPS: Record<Look, Backdrop> = {
-  dark: { cover: 0.55, rest: [40, 40, 42] },
-  light: { cover: 0.55, rest: [248, 248, 250] },
-}
-
 /**
- * Now Playing's music: a source's track, tinted by its album art (a blurred copy behind the glass). Track
- * changes animate (the new cover waited for, the text sliding, cover and tint crossfading). The track opens
- * its app (if WestPlay has one for it); the controls work in place, on what's playing now. Over a cover the
- * look's words wouldn't read on, the other look's (a light cover: dark words); the glass and tint stay.
+ * Now Playing's music, as CarPlay's: the song, who it's by and its album at the left, its controls, how far it is
+ * and shuffle and repeat; its cover at the right. Light (WestPlay Lite): a flat card, no tint of blurred cover, no
+ * sliding of text; the time moves once a second. The song opens its app (if WestPlay has one for it).
  */
 function MusicWidget({
   source,
@@ -144,64 +170,111 @@ function MusicWidget({
   onOpen?(): void
   onControl(action: MediaAction): void
 }) {
-  const transition = useTrackTransition(source, artwork)
   const albumArt = useCabin((state) => state.albumArt)
-  const cover = albumArt ? (transition.shown?.artwork ?? null) : null
+  const cover = albumArt ? artwork : null
   const controls = source?.controls
   const playing = source?.status === 'playing'
   const text = useText()
-  const ink = useWordsOver(cover, useLook().appearance, WIDGET_BACKDROPS)
+  const repeating = source?.repeat !== null && source?.repeat !== 'off' && source !== null
 
   return (
-    <article className={`widget glass lg-system now-playing ${wordsClass(ink)}`}>
-      <Crossfade value={cover} className="np-tint" render={(url) => url && <img src={url} alt="" aria-hidden />} />
-      <button type="button" className="np-top" onClick={onOpen} disabled={!onOpen}>
-        <Crossfade
-          value={cover}
-          className="art"
-          render={(url) =>
-            url ? (
-              <img src={url} alt="" />
-            ) : (
-              <span className="art-placeholder" aria-hidden>
-                <NoteGlyph size={36} />
-              </span>
-            )
-          }
-        />
-        <TrackSlide
-          transition={transition}
-          className="track"
-          layerClassName="track-lines"
-          render={(track) => (
-            <>
-              <span className="title">{track?.source.title ?? text.notPlaying}</span>
-              {track && <span className="artist">{track.source.artist}</span>}
-            </>
+    <article className="widget now-playing np-wide">
+      {/* The cover's frost behind the card, so it reads over any wallpaper (a still, tiny picture: LiteBackdrop). */}
+      <LiteBackdrop src={cover} />
+      <div className="lite-backdrop-shade" />
+      <div className="np-main">
+        <button type="button" className="np-text" onClick={onOpen} disabled={!onOpen}>
+          <span className="title">{source?.title ?? text.notPlaying}</span>
+          {source && (
+            <Marquee className="artist" watch={source.artist}>
+              {source.artist}
+            </Marquee>
           )}
-        />
-      </button>
-      <div className="controls">
-        <button
-          type="button"
-          aria-label={text.previous}
-          disabled={!controls?.previous}
-          onClick={() => onControl('previous')}
-        >
-          <PreviousGlyph size={34} />
+          {source && source.album && (
+            <Marquee className="album" watch={source.album}>
+              {source.album}
+            </Marquee>
+          )}
         </button>
-        <button
-          type="button"
-          aria-label={playing ? text.pause : text.play}
-          disabled={!controls?.playPause}
-          onClick={() => onControl('playPause')}
-        >
-          {playing ? <PauseGlyph size={40} /> : <PlayGlyph size={40} />}
-        </button>
-        <button type="button" aria-label={text.next} disabled={!controls?.next} onClick={() => onControl('next')}>
-          <NextGlyph size={34} />
-        </button>
+        <div className="np-controls">
+          <button
+            type="button"
+            aria-label={text.previous}
+            disabled={!controls?.previous}
+            onClick={() => onControl('previous')}
+          >
+            <PreviousGlyph size={38} />
+          </button>
+          <button
+            type="button"
+            aria-label={playing ? text.pause : text.play}
+            disabled={!controls?.playPause}
+            onClick={() => onControl('playPause')}
+          >
+            {playing ? <PauseGlyph size={46} /> : <PlayGlyph size={46} />}
+          </button>
+          <button type="button" aria-label={text.next} disabled={!controls?.next} onClick={() => onControl('next')}>
+            <NextGlyph size={38} />
+          </button>
+        </div>
+        {source && <Progress source={source} />}
+        <div className="np-extras">
+          <button
+            type="button"
+            className={source?.shuffle ? 'on' : undefined}
+            aria-label={text.shuffle}
+            aria-pressed={source?.shuffle === true}
+            disabled={!controls?.shuffle}
+            onClick={() => onControl('toggleShuffle')}
+          >
+            <ShuffleGlyph size={22} />
+          </button>
+          <button
+            type="button"
+            className={repeating ? 'on' : undefined}
+            aria-label={text.repeat}
+            aria-pressed={repeating}
+            disabled={!controls?.repeat}
+            onClick={() => onControl('cycleRepeat')}
+          >
+            {source?.repeat === 'track' ? <RepeatOneGlyph size={22} /> : <RepeatGlyph size={22} />}
+          </button>
+        </div>
+      </div>
+      <div className="np-art">
+        {cover ? (
+          <img src={cover} alt="" decoding="async" />
+        ) : (
+          <span className="art-placeholder" aria-hidden>
+            <NoteGlyph size={56} />
+          </span>
+        )}
       </div>
     </article>
+  )
+}
+
+/** How far into the song it is, and how much is left (m:ss and -m:ss), with a bar: the clock ticks once a second
+ * while it plays, and the bar moves by a transform alone. */
+function Progress({ source }: { source: MediaSource }) {
+  const playing = source.status === 'playing'
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!playing) return
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [playing])
+  const duration = Math.max(0, source.durationMs)
+  // A clock that hasn't ticked since the song's time was set can be older than it: never before it.
+  const elapsed = Math.min(duration, source.positionMs + (playing ? Math.max(0, now - source.positionAt) : 0))
+  const fraction = duration > 0 ? elapsed / duration : 0
+  return (
+    <div className="np-progress">
+      <span>{clock(elapsed / 1000)}</span>
+      <span className="np-bar">
+        <span className="np-fill" style={{ transform: `scaleX(${fraction})` }} />
+      </span>
+      <span>-{clock((duration - elapsed) / 1000)}</span>
+    </div>
   )
 }

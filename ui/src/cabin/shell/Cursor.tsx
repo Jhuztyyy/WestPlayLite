@@ -6,9 +6,9 @@ import { lightUnder } from './cursorLight'
 /** How long the cursor stays without the mouse moving, clicking or scrolling, ms. */
 const IDLE_MS = 5000
 /** How often the cursor looks at what's under it: as it moves (at most), and while it stays (the page can move
- * under it), ms. */
+ * under it), ms. WestPlay Lite: once a second while it stays, not four times (each look reads what's under it). */
 const LOOK_MOVING = 80
-const LOOK_STILL = 250
+const LOOK_STILL = 1000
 
 interface CursorState {
   x: number

@@ -86,8 +86,6 @@
     .sp-track-artists,
     .sp-mini-name,
     .sp-mini-artists,
-    .sp-now-artists,
-    .sp-now-from b,
     .sp-top-name,
     .sp-row-sub > span:last-child
   ) {
@@ -97,11 +95,11 @@
 }
 
 /* Pressed: everything round or pill-shaped gives a little. */
-.spotify-app :is(.sp-round, .sp-pill, .sp-play, .sp-control, .sp-chip):active {
+.spotify-app :is(.sp-round, .sp-pill, .sp-play, .sp-chip):active {
   scale: 0.94;
 }
 
-.spotify-app :is(.sp-round, .sp-pill, .sp-play, .sp-control, .sp-chip) {
+.spotify-app :is(.sp-round, .sp-pill, .sp-play, .sp-chip) {
   transition:
     color var(--sp-quick),
     background-color var(--sp-quick),
@@ -1580,72 +1578,10 @@
 }
 
 /* Closing at the left, Lyrics and the queue at the right, where it plays from between them (centred). */
-.spotify-app .sp-now-head {
-  display: grid;
-  grid-template-columns: 1fr minmax(0, auto) 1fr;
-  align-items: center;
-  gap: 16px;
-}
-
-.spotify-app .sp-now-head > .sp-icon-button {
-  justify-self: start;
-}
-
-.spotify-app .sp-now-tools {
-  justify-self: end;
-  display: flex;
-  gap: 8px;
-}
-
-.spotify-app .sp-now-head .sp-icon-button {
-  color: var(--sp-text);
-}
-
-.spotify-app .sp-now-head .sp-toggle.on {
-  color: var(--sp-green);
-}
-
-.spotify-app .sp-now-from {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-}
-
-.spotify-app .sp-now-from span {
-  font-size: var(--sp-type-caption);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--sp-on-colour);
-}
-
-.spotify-app .sp-now-from b {
-  max-width: 100%;
-  font-size: var(--sp-type-label);
-  font-weight: 700;
-}
-
-.spotify-app .sp-now-body {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 52px;
-  padding-top: 18px;
-}
 
 /* The cover as tall as the room, at most 470 and about a third of the width: a screen tall enough for this layout
    but narrow (the MAN Lion's Coach's at its sizing, 1.2) left the side too narrow for the controls, the last off
    the screen; at 45% the cover took near half the page (owner 2026-11-16). */
-.spotify-app .sp-now-art {
-  height: 100%;
-  aspect-ratio: 1;
-  max-height: min(470px, 36cqw);
-  display: grid;
-}
 
 .spotify-app .sp-now-cover {
   width: 100%;
@@ -1675,84 +1611,6 @@
     translate: -18% 0;
     scale: 0.92;
   }
-}
-
-.spotify-app .sp-now-side {
-  display: flex;
-  flex-direction: column;
-  gap: 34px;
-  min-width: 0;
-}
-
-.spotify-app .sp-now-names {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
-
-.spotify-app .sp-now-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-/* The song's name: Now Playing's one big thing, the size of a long page name. */
-.spotify-app .sp-now-name {
-  font-size: calc(44px * var(--text-scale, 1));
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.05;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  animation: sp-name-in 0.4s var(--sp-ease);
-}
-
-@keyframes sp-name-in {
-  from {
-    opacity: 0;
-    translate: 0 10px;
-  }
-}
-
-.spotify-app .sp-now-artists {
-  display: flex;
-  min-width: 0;
-  font-size: var(--sp-type-heading);
-  font-weight: 500;
-  color: var(--sp-on-colour);
-}
-
-/* Each artist a button, which the line's own ellipsis can't cut into (a long name was clipped mid-letter): each
-   shrinks and ends in its own ellipsis. */
-.spotify-app .sp-now-artists > span {
-  display: flex;
-  flex: 0 1 auto;
-  min-width: 0;
-  white-space: pre;
-}
-
-.spotify-app .sp-now-artists button {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.spotify-app .sp-now-like {
-  flex: none;
-  width: 64px;
-  height: 64px;
-  display: grid;
-  place-items: center;
-}
-
-.spotify-app .sp-now-like svg {
-  width: 44px;
-  height: 44px;
 }
 
 /* The time: a white bar on a pale track, its knob; the times under it. */
@@ -1814,44 +1672,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.spotify-app .sp-controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.spotify-app .sp-control {
-  flex: none;
-  position: relative;
-  width: 64px;
-  height: 64px;
-  display: grid;
-  place-items: center;
-}
-
-.spotify-app .sp-control svg {
-  width: 38px;
-  height: 38px;
-}
-
-.spotify-app .sp-control.big svg {
-  width: 46px;
-  height: 46px;
-}
-
-.spotify-app .sp-control.sp-now-play {
-  width: 108px;
-  height: 108px;
-  border-radius: 50%;
-  background: var(--sp-text);
-  color: #000;
-}
-
-.spotify-app .sp-now-play svg {
-  width: 46px;
-  height: 46px;
-}
-
 /* The volume, under the controls: the speaker, and a bar as the time's (shorter, its knob the same). */
 .spotify-app .sp-volume {
   display: flex;
@@ -1869,34 +1689,15 @@
 }
 
 /* A small screen's Now Playing (the coaches' and the Scania 7"'s, 417-440 units tall at their sizing; the DAF's is
-   553): the cover no wider than 38% and no taller than the room, the rest smaller and closer, so the song, the time,
-   the controls and the volume all fit beside it (owner 2026-10-24: "Spotify, unusable": the cover took the height,
-   the controls ran off the screen). Larger screens keep the layout above. */
+   553): the sizes below follow the screen's own height, measured on Now Playing itself. */
 .spotify-app .sp-now {
   container: sp-now / size;
 }
 
 @container sp-now (max-height: 500px) {
-  .spotify-app .sp-now-body {
-    grid-template-columns: min(36cqw, calc(100cqh - 132px)) minmax(0, 1fr);
-    gap: 28px;
-    padding-top: 10px;
-  }
-
   /* The queue or the lyrics in the cover's place: the row's whole height and all its width but the controls'
      (270: four buttons of 48 and Play's 68, with room between), not the cover's square (the Scania 7"'s was
      212 across: its songs' names cut to a word). */
-  .spotify-app .sp-now-body:has(.sp-queue, .sp-lyrics-card) {
-    grid-template-columns: minmax(0, 1fr) 270px;
-    /* The row the body's own height, never the queue's (it scrolls in it). */
-    grid-template-rows: minmax(0, 1fr);
-  }
-
-  .spotify-app .sp-now-art:has(.sp-queue, .sp-lyrics-card) {
-    height: 100%;
-    min-height: 0;
-    aspect-ratio: auto;
-  }
 
   .spotify-app .sp-now .sp-queue {
     padding: 8px 6px;
@@ -1914,51 +1715,6 @@
 
   .spotify-app .sp-now .sp-queue-row .sp-cover {
     width: 44px;
-  }
-
-  .spotify-app .sp-now-art {
-    width: 100%;
-    height: auto;
-    max-height: none;
-  }
-
-  .spotify-app .sp-now-side {
-    gap: 12px;
-  }
-
-  .spotify-app .sp-now-name {
-    font-size: calc(28px * var(--text-scale, 1));
-  }
-
-  .spotify-app .sp-now-like {
-    width: 48px;
-    height: 48px;
-  }
-
-  .spotify-app .sp-now-like svg {
-    width: 34px;
-    height: 34px;
-  }
-
-  .spotify-app .sp-control {
-    width: 48px;
-    height: 48px;
-  }
-
-  .spotify-app .sp-control svg,
-  .spotify-app .sp-control.big svg {
-    width: 30px;
-    height: 30px;
-  }
-
-  .spotify-app .sp-control.sp-now-play {
-    width: 68px;
-    height: 68px;
-  }
-
-  .spotify-app .sp-now-play svg {
-    width: 32px;
-    height: 32px;
   }
 
   .spotify-app .sp-volume {
@@ -2216,8 +1972,463 @@
   background: rgb(255 255 255 / 0.06);
 }
 
-@keyframes sp-lyrics-breathe {
-  to {
-    background: rgb(255 255 255 / 0.14);
+/* WestPlay Lite: a song's row with its "more" button (the context menu). */
+.spotify-app .sp-track-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.spotify-app .sp-track-line > .sp-track {
+  flex: 1;
+  min-width: 0;
+}
+
+/* --- WestPlay Lite: Now Playing as CarPlay's own -------------------------------------------------------------
+   Back and Queue & Jam on top; the names with Previous, Play and Next, the time and the foot's four buttons at the
+   left; the cover at the right. A flat wash of the song's colour (no moving gradient: a background that animates
+   is drawn again every frame), no blur, no big shadow. Sizes follow the screen (container units of .sp-now). */
+.spotify-app .sp-now.spl {
+  overflow: hidden;
+  padding: 18px var(--sp-gutter) 22px;
+  background: color-mix(in srgb, var(--song) 55%, #000);
+  transition:
+    translate var(--sp-move) var(--sp-ease),
+    visibility 0s var(--sp-move);
+}
+
+.spotify-app .sp-now.spl.open {
+  transition:
+    translate var(--sp-move) var(--sp-ease),
+    visibility 0s;
+}
+
+.spotify-app .spl-head,
+.spotify-app .spl-body {
+  position: relative;
+  z-index: 1;
+}
+
+.spotify-app .spl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.spotify-app .spl-head-end {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.spotify-app .spl-round {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.22);
+  color: var(--sp-text);
+}
+
+.spotify-app .spl-round svg {
+  width: 30px;
+  height: 30px;
+}
+
+.spotify-app .spl-round.on {
+  background: rgb(255 255 255 / 0.4);
+  color: var(--sp-green);
+}
+
+.spotify-app .spl-pill {
+  min-height: 56px;
+  padding: 0 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 28px;
+  background: rgb(255 255 255 / 0.22);
+  color: var(--sp-text);
+  font-size: calc(21px * var(--text-scale, 1));
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.spotify-app .spl-pill svg {
+  width: 26px;
+  height: 26px;
+}
+
+.spotify-app .spl-pill:disabled {
+  opacity: 0.5;
+}
+
+.spotify-app .spl-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4cqw;
+  padding-top: 10px;
+}
+
+.spotify-app .spl-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 3.2cqh, 26px);
+}
+
+/* As CarPlay's: the song, its artist and its album each centred in the column, on the centre of the controls under
+   them (a long one scrolls inside the column: LiteMarquee). */
+.spotify-app .spl-names {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  text-align: center;
+}
+
+.spotify-app .spl-name {
+  font-size: clamp(26px, 4.6cqw, 52px);
+  font-weight: 800;
+  line-height: 1.1;
+  max-width: 100%;
+}
+
+.spotify-app .spl-artists,
+.spotify-app .spl-album {
+  font-size: clamp(20px, 3.3cqw, 36px);
+  line-height: 1.2;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spotify-app .spl-album,
+.spotify-app .spl-artists {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.spotify-app .spl-artists button {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+
+.spotify-app .spl-album {
+  display: block;
+  max-width: 100%;
+  color: var(--sp-on-colour);
+}
+
+.spotify-app .spl-transport {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 4%;
+}
+
+.spotify-app .spl-skip {
+  flex: none;
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  color: var(--sp-text);
+}
+
+.spotify-app .spl-skip svg {
+  width: 60px;
+  height: 60px;
+}
+
+.spotify-app .spl-skip.spl-play svg {
+  width: 66px;
+  height: 66px;
+}
+
+.spotify-app .spl .sp-bar {
+  height: 6px;
+}
+
+.spotify-app .spl .sp-bar-knob {
+  display: none;
+}
+
+.spotify-app .spl-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 4cqw, 44px);
+}
+
+.spotify-app .spl-tool {
+  width: 72px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  color: var(--sp-text);
+}
+
+.spotify-app .spl-tool svg {
+  width: 32px;
+  height: 32px;
+}
+
+.spotify-app .spl-tool.on {
+  background: rgb(255 255 255 / 0.28);
+}
+
+.spotify-app .spl-tool.sp-add.added svg {
+  color: var(--sp-green);
+}
+
+.spotify-app .spl-art {
+  height: 100%;
+  max-height: min(100cqh - 150px, 36cqw);
+  aspect-ratio: 1;
+  display: grid;
+  align-self: center;
+}
+
+.spotify-app .spl-art .sp-now-cover {
+  width: 100%;
+  box-shadow: none;
+  border-radius: 16px;
+}
+
+/* The words, in the cover's place, beside the song (it stays: name, controls, time): a room of its own as tall as
+   the screen leaves and no taller (the words scroll inside it), the song's block a little smaller beside it. */
+.spotify-app .spl.lyrics .spl-body {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.spotify-app .spl.lyrics .spl-main {
+  justify-content: center;
+}
+
+.spotify-app .spl.lyrics .spl-name {
+  font-size: clamp(22px, 3.4cqw, 40px);
+}
+
+.spotify-app .spl.lyrics .spl-artists,
+.spotify-app .spl.lyrics .spl-album {
+  font-size: clamp(17px, 2.5cqw, 28px);
+}
+
+.spotify-app .spl.lyrics .spl-skip {
+  width: 60px;
+  height: 60px;
+}
+
+.spotify-app .spl.lyrics .spl-skip svg,
+.spotify-app .spl.lyrics .spl-skip.spl-play svg {
+  width: 48px;
+  height: 48px;
+}
+
+.spotify-app .spl.lyrics .spl-art {
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  aspect-ratio: auto;
+  width: 100%;
+  align-self: stretch;
+}
+
+.spotify-app .spl .sp-lyrics-card {
+  height: 100%;
+  min-height: 0;
+  box-shadow: none;
+  animation: none;
+}
+
+/* --- Queue & Jam ------------------------------------------------------------------------------------------ */
+.spotify-app .spl-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  padding: 18px var(--sp-gutter) 22px;
+  background: color-mix(in srgb, var(--song) 40%, #101012);
+  animation: spl-sheet-in 160ms var(--sp-ease) both;
+}
+
+.spotify-app .spl-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.spotify-app .spl-sheet-head h2 {
+  font-size: calc(30px * var(--text-scale, 1));
+  font-weight: 800;
+}
+
+.spotify-app .spl-sheet-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 28px;
+  padding-top: 12px;
+}
+
+.spotify-app .spl-sheet-queue,
+.spotify-app .spl-sheet-side {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.spotify-app .spl-sheet-queue .sp-queue {
+  animation: none;
+  min-height: 100%;
+}
+
+.spotify-app .spl-sheet-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.spotify-app .spl-sheet-side h3 {
+  margin-top: 6px;
+  font-size: calc(21px * var(--text-scale, 1));
+  font-weight: 800;
+}
+
+.spotify-app .spl-note {
+  font-size: calc(18px * var(--text-scale, 1));
+  color: var(--sp-on-colour);
+}
+
+.spotify-app .spl-devices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.spotify-app .spl-device {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.12);
+  color: var(--sp-text);
+  text-align: left;
+}
+
+.spotify-app .spl-device svg {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+.spotify-app .spl-device.on {
+  background: rgb(30 215 96 / 0.22);
+  color: var(--sp-green);
+}
+
+.spotify-app .spl-device-name {
+  flex: 1;
+  min-width: 0;
+  font-size: calc(20px * var(--text-scale, 1));
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spotify-app .spl-device-kind {
+  font-size: calc(15px * var(--text-scale, 1));
+  text-transform: capitalize;
+  opacity: 0.8;
+}
+
+.spotify-app .spl-jam {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.spotify-app .spl-link {
+  max-width: 100%;
+  font-size: calc(17px * var(--text-scale, 1));
+  word-break: break-all;
+}
+
+@keyframes spl-sheet-in {
+  from {
+    opacity: 0;
   }
+}
+
+/* A short screen (the 7" Scania's): tighter. */
+@container sp-now (max-height: 500px) {
+  .spotify-app .spl-round {
+    width: 46px;
+    height: 46px;
+  }
+
+  .spotify-app .spl-pill {
+    min-height: 46px;
+    padding: 0 20px;
+  }
+
+  .spotify-app .spl-skip {
+    width: 56px;
+    height: 56px;
+  }
+
+  .spotify-app .spl-skip svg,
+  .spotify-app .spl-skip.spl-play svg {
+    width: 46px;
+    height: 46px;
+  }
+
+  .spotify-app .spl-tool {
+    width: 60px;
+    height: 44px;
+  }
+
+  .spotify-app .spl-art {
+    max-height: min(100cqh - 120px, 34cqw);
+  }
+
+  .spotify-app .spl-sheet-body {
+    gap: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spotify-app .spl-sheet {
+    animation: none;
+  }
+}
+
+.spotify-app .spl-sheet-side h3,
+.spotify-app .spl-sheet-side p {
+  margin: 0;
+}
+
+.spotify-app .spl-sheet-side {
+  gap: 10px;
 }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
+import { lite } from '../../state/liteWords'
 import { createAsking } from '../asking'
 import {
   type AppleMusicAnswers,
@@ -670,6 +671,13 @@ export function addToLibrary(id: string, words: { added: string }): void {
   showToast(words.added)
 }
 
+/** WestPlay Lite: a song, album or playlist queued after the one playing (`next`) or at the end, saying so. */
+export function addToQueue(id: string, next: boolean): void {
+  if (!useAppleMusic.getState().signedIn) return
+  if (isInHost()) appleMusic({ action: 'queue', id, next })
+  showToast(next ? lite.playsNext : lite.addedToQueue)
+}
+
 /** What Apple Music plays, as the Dashboard's Now Playing takes music, and its cover; `null` while nothing
  * does. */
 export function useAppleMusicSource(): { source: MediaSource; artwork: string | null } | null {
@@ -726,14 +734,18 @@ export function resumeNow(): void {
   showPlayback({ playing: true, loading: isInHost(), at: performance.now() })
 }
 
-/** The time (`performance.now()`), again every quarter second while `running`: for a song's time. */
-export function useNow(running: boolean): number {
+/**
+ * The time (`performance.now()`), again while `running`: for a song's time. WestPlay Lite: twice a second (the bar and
+ * the seconds under it don't need more, and each tick is a frame of the page that Windows captures and the game takes);
+ * `fine`, four times a second, for the lyrics that follow the song line by line.
+ */
+export function useNow(running: boolean, fine = false): number {
   const [now, setNow] = useState(() => performance.now())
   useEffect(() => {
     if (!running) return
-    const timer = setInterval(() => setNow(performance.now()), 250)
+    const timer = setInterval(() => setNow(performance.now()), fine ? 250 : 500)
     return () => clearInterval(timer)
-  }, [running])
+  }, [running, fine])
   return now
 }
 

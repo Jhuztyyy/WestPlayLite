@@ -1326,11 +1326,6 @@
   text-overflow: ellipsis;
 }
 
-.shell .ytm-now-chips {
-  display: flex;
-  gap: 10px;
-}
-
 .shell .ytm-likes {
   display: flex;
   flex: none;
@@ -1348,19 +1343,6 @@
 
 .shell .ytm-app .ytm-likes button + button {
   box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.18);
-}
-
-.shell .ytm-app button.ytm-now-chip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: none;
-  height: 46px;
-  padding: 0 20px;
-  border-radius: 23px;
-  background: rgb(255 255 255 / 0.12);
-  font-size: calc(17px * var(--text-scale, 1));
-  font-weight: 600;
 }
 
 .shell .ytm-progress {
@@ -1419,26 +1401,6 @@
   font-size: calc(16px * var(--text-scale, 1));
   color: var(--ytm-dim);
   font-variant-numeric: tabular-nums;
-}
-
-.shell .ytm-controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-}
-
-.shell .ytm-app .ytm-controls button.ytm-round {
-  width: 68px;
-  height: 68px;
-  color: var(--ytm-dim);
-}
-
-.shell .ytm-app .ytm-controls button.ytm-round:nth-child(2),
-.shell .ytm-app .ytm-controls button.ytm-round:nth-child(4),
-.shell .ytm-app .ytm-controls button.ytm-round.on {
-  color: #fff;
-  background: transparent;
 }
 
 /* Play: in a large round button. */
@@ -1514,40 +1476,9 @@
 
 /* Its foot: Up next, Lyrics, Related; the one open (in the cover's place) lit and underlined; pressed again, it
    closes. */
-.shell .ytm-now-tabs {
-  display: flex;
-  flex: none;
-  margin: 0 calc(-1 * var(--ytm-gutter));
-  border-top: 1px solid var(--ytm-line);
-}
-
-.shell .ytm-app .ytm-now-tabs button {
-  position: relative;
-  flex: 1;
-  height: 62px;
-  font-size: calc(17px * var(--text-scale, 1));
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  color: var(--ytm-dim);
-  transition: color 160ms var(--motion-ease);
-}
 
 /* The open one's line under it: a bar of its own (an inset shadow leaves a hairline up a tab's side where its
    width falls between pixels). */
-.shell .ytm-app .ytm-now-tabs button.on {
-  color: #fff;
-}
-
-.shell .ytm-app .ytm-now-tabs button.on::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -1px;
-  height: 3px;
-  background: #fff;
-}
 
 /* A short player (the Scania 7"'s, its UI 1.7 times larger: its row about 310 tall, every other screen's 450 or
    more): its controls smaller and closer, so all five fit beside the cover (Play was squeezed into an oval and
@@ -1568,21 +1499,6 @@
   .shell .ytm-app .ytm-likes button {
     width: 54px;
     height: 42px;
-  }
-
-  .shell .ytm-app button.ytm-now-chip {
-    height: 42px;
-    padding: 0 16px;
-  }
-
-  .shell .ytm-app .ytm-controls button.ytm-round {
-    width: 52px;
-    height: 52px;
-  }
-
-  .shell .ytm-app .ytm-controls button.ytm-round svg {
-    width: 28px;
-    height: 28px;
   }
 
   .shell .ytm-app button.ytm-play {
@@ -1917,4 +1833,174 @@
   .shell .ytm-top-body {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* --- WestPlay Lite: Now Playing as CarPlay's own ------------------------------------------------------------
+   The cover at the right and the song at the left: its title and artist, Previous, Play and Next spread across,
+   how far it is with what is left, and a foot of tools (likes, shuffle, repeat, lyrics, related, radio, volume).
+   Up next is the pill at the top. A flat colour (no gradient drawn over the screen), no big shadow and a short
+   fade in place of the long slide, so a weak graphics card has little to do. */
+.shell .ytm-now.ytml {
+  isolation: isolate;
+  background: color-mix(in srgb, var(--now) 60%, #000);
+  animation: ytml-in 180ms ease-out both;
+}
+
+@keyframes ytml-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.shell .ytml .ytm-now-top {
+  grid-template-columns: auto 1fr auto;
+}
+
+.shell .ytml .ytm-back svg {
+  rotate: 90deg;
+}
+
+.shell .ytml .ytm-now-end {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.shell .ytm-app .ytml .ytm-pill {
+  min-height: 52px;
+  padding: 0 26px;
+  border-radius: 26px;
+  background: rgb(255 255 255 / 0.22);
+  color: #fff;
+  font-size: calc(20px * var(--text-scale, 1));
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.shell .ytm-app .ytml .ytm-pill.on {
+  background: rgb(255 255 255 / 0.4);
+}
+
+/* The song at the left, the cover at the right. */
+.shell .ytml .ytm-now-main {
+  flex-direction: row-reverse;
+  gap: 4cqw;
+}
+
+.shell .ytml .ytm-now-art {
+  width: min(100cqh, 34cqw);
+  animation: none;
+}
+
+.shell .ytml .ytm-now-cover.ytm-cover {
+  box-shadow: none;
+  border-radius: 16px;
+}
+
+.shell .ytml .ytm-now-art.video {
+  width: 46%;
+}
+
+.shell .ytml .ytm-now-panel {
+  flex: none;
+  width: min(100cqh, 46cqw);
+  min-width: 0;
+}
+
+.shell .ytml .ytm-now-song {
+  gap: clamp(10px, 3cqh, 26px);
+  justify-content: center;
+}
+
+.shell .ytml .ytm-now-title {
+  font-size: calc(clamp(26px, 4.4cqw, 50px) * var(--text-scale, 1));
+  font-weight: 800;
+}
+
+.shell .ytm-app .ytml .ytm-now-artist {
+  font-size: calc(clamp(20px, 3.2cqw, 34px) * var(--text-scale, 1));
+}
+
+.shell .ytml .ytm-transport {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 4%;
+}
+
+.shell .ytml .ytm-transport .ytm-round {
+  width: 76px;
+  height: 76px;
+}
+
+.shell .ytml .ytm-now-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px clamp(10px, 2.4cqw, 28px);
+}
+
+.shell .ytm-app .ytml .ytm-tool {
+  min-width: 72px;
+  height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  border-radius: 16px;
+  color: #fff;
+}
+
+.shell .ytm-app .ytml .ytm-tool-text {
+  font-size: calc(18px * var(--text-scale, 1));
+  font-weight: 600;
+}
+
+.shell .ytm-app .ytml .ytm-tool.on {
+  background: rgb(255 255 255 / 0.28);
+}
+
+.shell .ytml .ytm-slider-thumb {
+  display: none;
+}
+
+.shell .ytml .ytm-volume {
+  max-width: 320px;
+  align-self: center;
+  width: 100%;
+}
+
+@container (max-height: 460px) {
+  .shell .ytml .ytm-transport .ytm-round {
+    width: 56px;
+    height: 56px;
+  }
+
+  .shell .ytm-app .ytml .ytm-tool {
+    height: 44px;
+    min-width: 60px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell .ytm-now.ytml {
+    animation: none;
+  }
+}
+
+/* As CarPlay's: the song and its artist centred in the column, on the centre of the controls under them. */
+.shell .ytml .ytm-now-text {
+  align-self: stretch;
+  max-width: 100%;
+  text-align: center;
+}
+
+/* The artist line centred under the title, never wider than its room (it scrolls when it's too long). */
+.shell .ytm-app .ytml .ytm-now-artist {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  text-align: center;
 }

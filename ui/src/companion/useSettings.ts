@@ -12,6 +12,8 @@ export interface Settings {
     mode: InteractionMode
     /** Cursor speed multiplier, `SENSITIVITY.min`..`SENSITIVITY.max`. */
     sensitivity: number
+    /** How far each press of the volume keys turns the music, in percent: one of `VOLUME_STEPS`. */
+    volumeStep: number
   }
   /** What WestPlay does from the game, by the player's keys. */
   keybinds: Record<KeybindId, Binding>
@@ -99,6 +101,9 @@ export interface Binding {
 
 /** Mirrors `westplay_host::settings::Sensitivity` (the app corrects anything outside it). */
 export const SENSITIVITY = { min: 0.5, max: 3, step: 0.1 }
+
+/** The volume keys' steps, in percent (the host's `VolumeStep::CHOICES`). */
+export const VOLUME_STEPS = [1, 2, 5, 10] as const
 
 export interface SettingsState {
   /** `null` until loaded. */

@@ -8,8 +8,7 @@ import { useText } from '../state/text'
 import { cabClock } from '../../shared/host'
 
 /**
- * The CarPlay sidebar: clock and signal, an app of each kind (the last used maps app, music app...:
- * `sidebarApps`), and at the bottom the truck button (back to the truck's own screen, like CarPlay's car button)
+ * The CarPlay sidebar: clock and signal, the recently opened apps (newest first: `sidebarApps`), and at the bottom the truck button (back to the truck's own screen, like CarPlay's car button)
  * and the Home button.
  */
 export function Sidebar() {

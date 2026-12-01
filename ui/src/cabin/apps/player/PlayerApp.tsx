@@ -1,11 +1,17 @@
-import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react'
+import { LiteBackdrop } from '../../shell/LiteBackdrop'
+import { Marquee } from '../../shell/LiteMarquee'
+import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import type { PlayerSong } from '../../../shared/host'
+import { lite } from '../../state/liteWords'
 import { useText } from '../../state/text'
 import {
   coverOf,
   cycleRepeat,
+  fileNameOf,
   nameOf,
   play,
+  type Playlist,
+  playlistsOf,
   playOrPause,
   positionOf,
   seek,
@@ -29,23 +35,51 @@ export function PlayerApp() {
   const folder = usePlayer((state) => state.folder)
   const open = usePlayer((state) => state.nowPlaying)
   const has = usePlayer((state) => state.playback !== null)
+  // WestPlay Lite: the folders of the music folder are its playlists (Songs lists their songs too).
+  const lists = useMemo(() => playlistsOf(songs), [songs])
+  const [tab, setTab] = useState<'songs' | 'playlists'>('songs')
+  const [opened, setOpened] = useState<string | null>(null)
+  const playlist = opened ? (lists.find((list) => list.name === opened) ?? null) : null
+  const shown = playlist ? playlist.songs : (songs ?? [])
+  const browsing = !playlist && tab === 'playlists' && lists.length > 0
 
   return (
     <section className="app-panel player-app" aria-label={text.apps.player}>
       <header className="pl-bar">
-        <h1 className="pl-title">{text.apps.player}</h1>
+        {playlist && (
+          <button type="button" className="pl-round" aria-label={lite.back} onClick={() => setOpened(null)}>
+            <BackGlyph />
+          </button>
+        )}
+        <h1 className="pl-title">{playlist ? playlist.name : text.apps.player}</h1>
         <span className="pl-gap" />
-        {songs && songs.length > 0 && (
+        {shown.length > 0 && !browsing && (
           <>
-            <button type="button" className="pl-capsule" onClick={() => play(0, false)}>
+            <button type="button" className="pl-capsule" onClick={() => play(0, false, shown)}>
               <PlayGlyph /> {text.play}
             </button>
-            <button type="button" className="pl-capsule key" onClick={() => play(undefined, true)}>
+            <button type="button" className="pl-capsule key" onClick={() => play(undefined, true, shown)}>
               <ShuffleGlyph /> {text.shuffle}
             </button>
           </>
         )}
       </header>
+      {lists.length > 0 && !playlist && (
+        <div className="pl-tabs" role="tablist">
+          {(['songs', 'playlists'] as const).map((each) => (
+            <button
+              key={each}
+              type="button"
+              role="tab"
+              aria-selected={tab === each}
+              className={tab === each ? 'pl-tab on' : 'pl-tab'}
+              onClick={() => setTab(each)}
+            >
+              {each === 'songs' ? lite.songs : lite.playlists}
+            </button>
+          ))}
+        </div>
+      )}
 
       {songs && songs.length === 0 && (
         <div className="pl-empty">
@@ -59,7 +93,7 @@ export function PlayerApp() {
       )}
       {songs && songs.length > 0 && (
         <div className="pl-scroll">
-          <SongList songs={songs} />
+          {browsing ? <PlaylistList lists={lists} onOpen={setOpened} /> : <SongList songs={shown} />}
         </div>
       )}
 
@@ -77,13 +111,13 @@ function duration(seconds: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${rest}` : `${m}:${rest}`
 }
 
-/** Where the song is, kept running while it plays (a few times a second). */
+/** Where the song is, kept running while it plays (WestPlay Lite: twice a second). */
 function usePosition(): number {
   const playback = usePlayer((state) => state.playback)
   const [now, setNow] = useState(() => performance.now())
   useEffect(() => {
     if (!playback?.playing) return
-    const timer = window.setInterval(() => setNow(performance.now()), 250)
+    const timer = window.setInterval(() => setNow(performance.now()), 500)
     return () => window.clearInterval(timer)
   }, [playback])
   return positionOf(playback, Math.max(now, playback?.at ?? 0))
@@ -100,11 +134,15 @@ function SongList({ songs }: { songs: PlayerSong[] }) {
         const current = playing === song.file
         return (
           <li key={song.file}>
-            <button type="button" className={current ? 'pl-row playing' : 'pl-row'} onClick={() => play(i, false)}>
+            <button
+              type="button"
+              className={current ? 'pl-row playing' : 'pl-row'}
+              onClick={() => play(i, false, songs)}
+            >
               <Cover song={song} size="row" />
               <span className="pl-row-words">
                 <span className="pl-row-name">{nameOf(song)}</span>
-                <span className="pl-row-detail">{song.artist ?? song.file}</span>
+                <span className="pl-row-detail">{song.artist ?? song.playlist ?? fileNameOf(song)}</span>
               </span>
               <span className="pl-row-end">
                 {current ? <Bars playing={sounding} /> : song.seconds > 0 ? duration(song.seconds) : ''}
@@ -113,6 +151,28 @@ function SongList({ songs }: { songs: PlayerSong[] }) {
           </li>
         )
       })}
+    </ul>
+  )
+}
+
+/** The folders of the music folder: each a row (its first cover, its name, how many songs); pressed, it opens. */
+function PlaylistList({ lists, onOpen }: { lists: Playlist[]; onOpen: (name: string) => void }) {
+  return (
+    <ul className="pl-list">
+      {lists.map((list) => (
+        <li key={list.name}>
+          <button type="button" className="pl-row" onClick={() => onOpen(list.name)}>
+            <Cover song={list.songs.find((song) => song.cover) ?? list.songs[0]} size="row" />
+            <span className="pl-row-words">
+              <span className="pl-row-name">{list.name}</span>
+              <span className="pl-row-detail">{lite.songCount(list.songs.length)}</span>
+            </span>
+            <span className="pl-row-end" aria-hidden="true">
+              <ForwardGlyph />
+            </span>
+          </button>
+        </li>
+      ))}
     </ul>
   )
 }
@@ -133,7 +193,7 @@ function MiniPlayer() {
         <Cover song={song} size="mini" />
         <span className="pl-row-words">
           <span className="pl-row-name">{nameOf(song)}</span>
-          <span className="pl-row-detail">{song.artist ?? song.file}</span>
+          <span className="pl-row-detail">{song.artist ?? fileNameOf(song)}</span>
         </span>
       </button>
       <button
@@ -161,6 +221,8 @@ function NowPlaying() {
   const length = playback.duration || song.seconds
   return (
     <div className="pl-now">
+      <LiteBackdrop src={coverOf(song)} />
+      <div className="lite-backdrop-shade" />
       <button
         type="button"
         className="pl-round pl-now-close"
@@ -169,11 +231,30 @@ function NowPlaying() {
       >
         <DownGlyph />
       </button>
-      <Cover song={song} size="now" />
       <div className="pl-now-side">
         <div className="pl-now-words">
           <div className="pl-now-title">{nameOf(song)}</div>
-          {song.artist && <div className="pl-now-artist">{song.artist}</div>}
+          {song.artist && (
+            <div className="pl-now-artist">
+              <Marquee watch={song.artist}>{song.artist}</Marquee>
+            </div>
+          )}
+        </div>
+        <div className="pl-now-controls">
+          <button type="button" className="pl-icon" aria-label={text.previous} onClick={() => skip(-1)}>
+            <PreviousGlyph />
+          </button>
+          <button
+            type="button"
+            className="pl-icon big"
+            aria-label={playback.playing ? text.pause : text.play}
+            onClick={playOrPause}
+          >
+            {playback.playing ? <PauseGlyph /> : <PlayGlyph />}
+          </button>
+          <button type="button" className="pl-icon" aria-label={text.next} onClick={() => skip(1)}>
+            <NextGlyph />
+          </button>
         </div>
         <div
           className="pl-now-bar"
@@ -194,7 +275,7 @@ function NowPlaying() {
           <span>{duration(position)}</span>
           <span>{length > 0 ? `-${duration(length - position)}` : ''}</span>
         </div>
-        <div className="pl-now-controls">
+        <div className="pl-now-tools">
           <button
             type="button"
             className={playback.shuffle ? 'pl-icon small on' : 'pl-icon small'}
@@ -203,20 +284,6 @@ function NowPlaying() {
             onClick={() => setShuffle(!playback.shuffle)}
           >
             <ShuffleGlyph />
-          </button>
-          <button type="button" className="pl-icon" aria-label={text.previous} onClick={() => skip(-1)}>
-            <PreviousGlyph />
-          </button>
-          <button
-            type="button"
-            className="pl-icon big"
-            aria-label={playback.playing ? text.pause : text.play}
-            onClick={playOrPause}
-          >
-            {playback.playing ? <PauseGlyph /> : <PlayGlyph />}
-          </button>
-          <button type="button" className="pl-icon" aria-label={text.next} onClick={() => skip(1)}>
-            <NextGlyph />
           </button>
           <button
             type="button"
@@ -230,6 +297,7 @@ function NowPlaying() {
         </div>
         <Volume />
       </div>
+      <Cover song={song} size="now" />
     </div>
   )
 }
@@ -378,6 +446,16 @@ const SpeakerGlyph = ({ volume }: { volume: number }) => (
     {volume === 0 && <path d="m15.5 9.5 5 5m0-5-5 5" />}
     {volume > 0 && <path d="M15 9.2a4 4 0 0 1 0 5.6" />}
     {volume > 0.5 && <path d="M17.8 6.6a7.6 7.6 0 0 1 0 10.8" />}
+  </Glyph>
+)
+const BackGlyph = () => (
+  <Glyph>
+    <path d="m15 5-7 7 7 7" />
+  </Glyph>
+)
+const ForwardGlyph = () => (
+  <Glyph>
+    <path d="m9 5 7 7-7 7" />
   </Glyph>
 )
 const DownGlyph = () => (

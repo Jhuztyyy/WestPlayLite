@@ -49,9 +49,32 @@ export function coverOf(song: PlayerSong | null | undefined): string | null {
   return song?.cover ? COVERS + encodeURIComponent(song.cover) : null
 }
 
+/** A song's file's name alone, without the playlist's folders before it. */
+export function fileNameOf(song: PlayerSong): string {
+  return song.file.slice(song.file.lastIndexOf('/') + 1)
+}
+
 /** A song's name: its title, else its file's name without its extension. */
 export function nameOf(song: PlayerSong): string {
-  return song.title ?? song.file.replace(/\.[^.]+$/, '')
+  return song.title ?? fileNameOf(song).replace(/\.[^.]+$/, '')
+}
+
+/** A playlist: a folder of the music folder, and the songs in it (the folders inside it too). */
+export interface Playlist {
+  name: string
+  songs: PlayerSong[]
+}
+
+/** The playlists of the songs, in the order the folder lists them (a song with none is in none). */
+export function playlistsOf(songs: readonly PlayerSong[] | null): Playlist[] {
+  const lists = new Map<string, PlayerSong[]>()
+  for (const song of songs ?? []) {
+    if (!song.playlist) continue
+    const list = lists.get(song.playlist)
+    if (list) list.push(song)
+    else lists.set(song.playlist, [song])
+  }
+  return Array.from(lists, ([name, listed]) => ({ name, songs: listed }))
 }
 
 function send(command: PlayerCommand): void {
@@ -81,7 +104,10 @@ export function currentSong(state: Pick<PlayerState, 'songs' | 'playback'>): Pla
 export function useCurrentSong(): PlayerSong | null {
   const songs = usePlayer((state) => state.songs)
   const file = usePlayer((state) => state.playback?.file ?? null)
-  return useMemo(() => (file ? currentSong({ songs, playback: { file } as PlayerState['playback'] }) : null), [songs, file])
+  return useMemo(
+    () => (file ? currentSong({ songs, playback: { file } as PlayerState['playback'] }) : null),
+    [songs, file],
+  )
 }
 
 /** Where the song is now (seconds): the time runs on from what the host said while it plays. */
@@ -100,9 +126,9 @@ function show(change: Partial<PlayerPlayback>): void {
   usePlayer.setState({ playback: { ...playback, position: positionOf(playback, now), at: now, ...change } })
 }
 
-/** Plays the folder's songs from the one at `index` (shuffled: from any, `index` none). */
-export function play(index: number | undefined, shuffle: boolean): void {
-  const songs = usePlayer.getState().songs ?? []
+/** Plays the folder's songs, or `from` (a playlist's), from the one at `index` (shuffled: from any, `index` none). */
+export function play(index: number | undefined, shuffle: boolean, from?: readonly PlayerSong[]): void {
+  const songs = from ?? usePlayer.getState().songs ?? []
   if (songs.length === 0) return
   // At the volume chosen (a player started anew plays at full).
   sendVolume(usePlayer.getState().volume)

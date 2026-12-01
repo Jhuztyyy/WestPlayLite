@@ -392,14 +392,15 @@
   align-items: center;
   gap: 48px;
   padding: 56px 56px 48px;
+  overflow: hidden;
+  isolation: isolate;
   background: var(--apple-background);
-  animation: pl-rise 260ms var(--motion-ease);
+  animation: pl-rise 180ms ease-out;
 }
 
 @keyframes pl-rise {
   from {
     opacity: 0;
-    transform: translateY(40px);
   }
 }
 
@@ -407,7 +408,11 @@
 .shell .pl-now-close {
   position: absolute;
   top: 24px;
-  right: 24px;
+  left: 24px;
+}
+
+.shell .pl-now-close .pl-glyph {
+  rotate: 90deg;
 }
 
 .shell .pl-now-side {
@@ -471,10 +476,24 @@
   color: var(--apple-label-secondary);
 }
 
+/* Previous, Play and Next spread across, as CarPlay's own. */
 .shell .pl-now-controls {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding-inline: 4%;
+}
+
+/* Shuffle and Repeat, under the time. */
+.shell .pl-now-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+}
+
+.shell .pl-now-bar {
+  margin-top: 0;
 }
 
 /* The volume: the speaker, and its bar to drag (filled to `--share`). */
@@ -575,7 +594,7 @@
 
   .shell .pl-now-close {
     top: 14px;
-    right: 14px;
+    left: 14px;
   }
 
   .shell .pl-now-title {
@@ -589,4 +608,50 @@
   .shell .pl-now-side {
     gap: 8px;
   }
+}
+
+/* The frosted backdrop is for the dark look (white words on it): the light look keeps its plain page. */
+.appearance-light .pl-now .lite-backdrop,
+.appearance-light .pl-now .lite-backdrop-shade {
+  display: none;
+}
+
+/* As CarPlay's: the song and its artist centred in the column, on the centre of the controls under them. */
+.shell .pl-now-words {
+  align-self: stretch;
+  max-width: 100%;
+  text-align: center;
+}
+
+/* WestPlay Lite: Songs | Playlists, under the bar (the folders of the music folder are the playlists). */
+.shell .pl-tabs {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  padding: 0 24px 10px 32px;
+}
+
+.shell .pl-tab {
+  height: 52px;
+  padding: 0 26px;
+  border-radius: 999px;
+  background: var(--apple-card);
+  color: inherit;
+  font-size: calc(21px * var(--text-scale, 1));
+  font-weight: 600;
+}
+
+.shell .pl-tab.on {
+  background: var(--pl-key);
+  color: #fff;
+}
+
+.shell .pl-tab:active {
+  opacity: 0.7;
+}
+
+.shell .pl-row-end .pl-glyph {
+  width: 26px;
+  height: 26px;
+  opacity: 0.6;
 }

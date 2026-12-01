@@ -222,10 +222,10 @@ fn set_cast(app: &AppHandle, on: bool) {
             _ => {}
         }
     };
-    match westplay_cast::start("WestPlay", report) {
+    match westplay_cast::start("WestPlay Lite", report) {
         Ok(handle) => {
             *cast = Some(handle);
-            westplay_host::log!("[cast] on: WestPlay shows in a phone's cast list");
+            westplay_host::log!("[cast] on: WestPlay Lite shows in a phone's cast list");
         }
         Err(error) => westplay_host::log!("[cast] couldn't start: {error}"),
     }
@@ -468,7 +468,7 @@ fn open_cast_window(app: &AppHandle, pairing: &str) {
     }
     let Ok(url) = address.parse::<tauri::Url>() else { return };
     match WebviewWindowBuilder::new(app, "cast", WebviewUrl::External(url))
-        .title("WestPlay cast")
+        .title("WestPlay Lite cast")
         .decorations(CAST_WINDOW_SHOWN)
         .skip_taskbar(!CAST_WINDOW_SHOWN)
         .always_on_bottom(!CAST_WINDOW_SHOWN)
@@ -613,12 +613,12 @@ fn main() {
             app.manage(std::sync::Mutex::new(host));
             update::watch(app.handle());
             // WestPlay Lite: the companion's X puts it in the tray (the icons by the clock) and the host goes on.
-            let open = MenuItem::with_id(app, "open", "Open WestPlay", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Quit WestPlay", true, None::<&str>)?;
+            let open = MenuItem::with_id(app, "open", "Open WestPlay Lite", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Quit WestPlay Lite", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &quit])?;
             let mut tray = TrayIconBuilder::new()
                 .menu(&menu)
-                .tooltip("WestPlay")
+                .tooltip("WestPlay Lite")
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "open" => show_companion(app),

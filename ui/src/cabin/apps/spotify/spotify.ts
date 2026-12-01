@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
+import { lite } from '../../state/liteWords'
 import { createAsking } from '../asking'
 import {
   isInHost,
   postToHost,
   type SpotifyAnswers,
   type SpotifyCommand,
+  type SpotifyDevice,
   type SpotifyItem,
+  type SpotifyJam,
   type SpotifyPlayback,
   type SpotifyQuestion,
   type SpotifyRepeat,
@@ -80,6 +83,9 @@ export interface Playback {
   here: boolean
   /** The way the last change of song went (Now Playing's cover slides that way). */
   direction: 1 | -1
+  /** WestPlay Lite: the account's Spotify Connect devices, and the Jam this page started, if it did. */
+  devices: SpotifyDevice[]
+  jam: SpotifyJam | null
 }
 
 /** Why the log-in prompt shows: something to play (its cover beside it), to save, a playlist to make. */
@@ -106,6 +112,8 @@ interface SpotifyState {
   queue: boolean
   /** Now Playing shows the song's words in the cover's place. */
   lyrics: boolean
+  /** WestPlay Lite: the Queue & Jam sheet (the queue, Spotify Connect's devices, Jam) is open over Now Playing. */
+  sheet: boolean
   playback: Playback | null
   /** Liked Songs and Your Library as changed in this session, by address (Spotify's own answers say the
    * rest: `saved`). */
@@ -133,6 +141,7 @@ export const useSpotify = create<SpotifyState>()(() => ({
   nowPlaying: false,
   queue: false,
   lyrics: false,
+  sheet: false,
   playback: null,
   saved: {},
   toast: null,
@@ -340,6 +349,8 @@ export function playFrom(context: SpotifyItem, tracks: SpotifyTrack[], index: nu
       volume: was?.volume ?? (isInHost() ? null : PREVIEW_VOLUME),
       here: true,
       direction: 1,
+      devices: was?.devices ?? [],
+      jam: was?.jam ?? null,
     },
   })
 }
@@ -582,6 +593,8 @@ export function receivePlayback(playback: SpotifyPlayback | null): void {
       volume: playback.volume,
       here: playback.here ?? true,
       direction,
+      devices: playback.devices ?? [],
+      jam: playback.jam ?? null,
     },
   })
   // The volume kept from last time, given back once the player plays here with a volume Spotify can set (not
@@ -618,6 +631,31 @@ export function toggleSaved(uri: string, saved: boolean, words: { added: string;
 /** Making a playlist (Your Library's first card): signed out, the prompt says to log in first. */
 export function createPlaylist(): void {
   signedInOr({ reason: 'playlist', cover: null })
+}
+
+/** WestPlay Lite: a song added to the queue of the device playing, saying so. Signed out, the prompt says to log in. */
+export function addToQueue(track: SpotifyTrack): void {
+  if (!signedInOr({ reason: 'play', cover: null })) return
+  if (isInHost()) spotify({ action: 'queue', uri: track.uri })
+  showToast(lite.addedToQueue)
+}
+
+/** WestPlay Lite, Spotify Connect: plays on another of the account's devices (or back here). */
+export function transferTo(device: SpotifyDevice): void {
+  if (!isInHost() || device.active) return
+  spotify({ action: 'transfer', device: device.id })
+  showToast(lite.playingOn(device.name || lite.connect))
+}
+
+/** WestPlay Lite: asks for a Jam (what became of it comes back in the playback). */
+export function startJam(): void {
+  if (!signedInOr({ reason: 'play', cover: null })) return
+  if (isInHost()) spotify({ action: 'jam' })
+}
+
+/** Opens (or closes) the Queue & Jam sheet. */
+export function showSheet(on: boolean): void {
+  useSpotify.setState({ sheet: on })
 }
 
 /** What Spotify plays, as the Dashboard's Now Playing takes music (a media source, as Apple Music's and YouTube
@@ -676,14 +714,18 @@ export function resumeHere(): void {
   showPlayback({ playing: true, at: performance.now() })
 }
 
-/** The time (`performance.now()`), again every quarter second while `running`: for a song's time. */
-export function useNow(running: boolean): number {
+/**
+ * The time (`performance.now()`), again while `running`: for a song's time. WestPlay Lite: twice a second (the bar and
+ * the seconds under it don't need more, and each tick is a frame of the page that Windows captures and the game takes);
+ * `fine`, four times a second, for the lyrics that follow the song line by line.
+ */
+export function useNow(running: boolean, fine = false): number {
   const [now, setNow] = useState(() => performance.now())
   useEffect(() => {
     if (!running) return
-    const timer = setInterval(() => setNow(performance.now()), 250)
+    const timer = setInterval(() => setNow(performance.now()), fine ? 250 : 500)
     return () => clearInterval(timer)
-  }, [running])
+  }, [running, fine])
   return now
 }
 

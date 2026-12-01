@@ -1,14 +1,76 @@
-# WestPlayLite (`low-end-mode`)
+<p align="center"><img src="ui/public/westplay.png" width="112" alt="WestPlay Lite"></p>
 
-A lightweight, low-overhead fork of [enes-less/WestPlay](https://github.com/enes-less/WestPlay) (`v2.4.1`) tuned for lower-end PCs and laptops running **Euro Truck Simulator 2** and **American Truck Simulator**.
+<h1 align="center">WestPlay Lite</h1>
 
-### Low-End Mode Highlights
-- **Lower CPU, RAM & GPU Overhead:** Tuned for integrated graphics and entry-level GPUs by reducing WebView2 rendering load, animation cost, and background polling.
-- **Streamlined In-Cabin Experience:** Keeps the core CarPlay-style dashboard screen, truck brand boot sequence, companion app setup, and 3D cab speaker acoustics without heavy background map/widget overhead.
-- **Full Media Playback Support:** Retains Spotify, YouTube, YouTube Music, Apple Music, and local music folder playback.
-- **Upstream Baseline:** Built directly on WestPlay `v2.4.1` (`GPL-3.0-or-later`).
+<p align="center">
+  <b>An unofficial, lighter WestPlay for weak PCs.</b><br>
+  A CarPlay-style screen on your truck's own dashboard in Euro Truck Simulator 2, made to leave your game its frame
+  rate.
+</p>
+
+> **WestPlay Lite is an unofficial fork of [WestPlay](https://github.com/enes-less/WestPlay) 2.4.1.** It isn't made,
+> supported or endorsed by WestPlay's author, and the original's Discord and issue tracker are not for it: report
+> problems with WestPlay Lite [here](https://github.com/Jhuztyyy/WestPlayLite/issues). WestPlay is the work of its
+> author, and everything WestPlay Lite does well it does on that work. The original README is kept, as it was,
+> [below](#the-original-westplay). Licence unchanged: GPL-3.0-or-later.
+
+## What WestPlay Lite is
+
+The same screen as WestPlay's (Apple Music, Spotify, YouTube Music, YouTube and Player on the truck's own display,
+used with the mouse while you hold a key), trimmed for a PC that struggles to run the game and a second screen at once.
+Built and tried on an i5-8250U with Intel UHD 620 and Radeon 530 graphics.
+
+**What it gives up:** the map, turn-by-turn and destination, the Maps, Phone, Messages, Calendar and Weather apps, and
+the in-app updater. The game's own navigation does the navigating. No map is built, so no minutes of processor and
+gigabytes of disk go to that.
+
+**What it does less of:** the truck's screen is handed to the game 15 times a second, not 60; the game's readings reach
+the page 5 times a second, not 20; YouTube plays at 480p until you pick another quality; looping decorations
+don't loop; screens fade in briefly rather than being drawn twice and animated against each other.
+
+**What it adds:**
+
+- Now Playing laid out as CarPlay's, with the album art, the time and shuffle and repeat: the Dashboard's card, and the
+  Now Playing screens of Spotify, YouTube Music and Player.
+- Spotify: Add to queue, Spotify Connect (play on your other devices) and a Jam (best effort) in a Queue & Jam sheet;
+  Apple Music: Play next and Add to queue.
+- Casting to the truck from the YouTube app on your phone (Truck Screen page: *YouTube cast*, a test), the video
+  playing on the truck's screen, with the phone's pause, play, seek and queue following, and none of it going on
+  while the game is paused.
+- YouTube's queue and a *Watch later* list: press and hold a video.
+- The companion in the tray (the X doesn't close WestPlay Lite; the tray icon opens it or quits).
+- *Truck speakers*, *Game first* (a lower Windows priority than the game) and a graphics card choice that works.
+
+The full list is in the [changelog](CHANGELOG.md).
+
+## Build it
+
+Windows 10 or 11, [Rust](https://rustup.rs) and Node.js, and the original's `brand-logos` in `ui/public/brand-logos`
+(they are not in the source: take them from the original WestPlay's installer).
+
+```powershell
+cd ui; npm ci; npm run build; cd ..
+cargo build --workspace --release
+cargo build -p westplay-app --release --features tauri/custom-protocol
+.\target\release\westplay.exe
+```
+
+`build_westplaylite_setup.ps1` builds the installer.
+
+<br>
 
 ---
+
+<a id="the-original-westplay"></a>
+
+## The original WestPlay
+
+*What follows is the original WestPlay's README, kept as it was. It describes WestPlay, not WestPlay Lite: its
+download and Discord links are the original's, and what it lists (the map, the weather, Phone and Messages) is what
+WestPlay Lite has removed.*
+
+<br>
+
 <p align="center"><img src="ui/public/westplay.png" width="112" alt="WestPlay"></p>
 
 <h1 align="center">WestPlay</h1>

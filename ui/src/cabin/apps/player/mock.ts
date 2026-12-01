@@ -15,4 +15,15 @@ export const SONGS: PlayerSong[] = [
   { file: 'Mirage.mp3', title: 'Mirage', artist: 'Sol Avenue', seconds: 276 },
   { file: 'Timberline.mp3', title: 'Timberline', artist: 'North Pines', seconds: 245 },
   { file: 'weigh station (live).mp3', seconds: 208 },
+  { file: 'Roadtrip/Mile 100.mp3', playlist: 'Roadtrip', title: 'Mile 100', artist: 'Sol Avenue', seconds: 233 },
+  { file: 'Roadtrip/Rest Area.mp3', playlist: 'Roadtrip', title: 'Rest Area', artist: 'Sol Avenue', seconds: 187 },
+  {
+    file: 'Night Shift/Streetlights.ogg',
+    playlist: 'Night Shift',
+    title: 'Streetlights',
+    artist: 'Kaleo Sands',
+    seconds: 264,
+  },
+  { file: 'Night Shift/track02.mp3', playlist: 'Night Shift', seconds: 199 },
+  { file: 'Night Shift/Day 2/Dawn.mp3', playlist: 'Night Shift', title: 'Dawn', artist: 'Grey Lantern', seconds: 221 },
 ]

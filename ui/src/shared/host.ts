@@ -114,6 +114,8 @@ export type HostMessage =
       /** The player's own tone curve (Settings › Equalizer), and whether it plays (Custom) or not (Recommended). */
       equalizer?: Equalizer
       equalizerCustom?: boolean
+      /** How far each press of the volume keys turns the music, in percent (1, 2, 5 or 10). */
+      volumeStep?: number
       /** The language chosen in the companion (a game code, `de_de`); `null`: the game's. */
       language?: string | null
     }
@@ -451,7 +453,10 @@ export type SafariCommand =
  * say (none on a file without them): title, artist, length (seconds; 0: not known), cover (a file at
  * `https://westplay.music-covers/`). */
 export interface PlayerSong {
+  /** Its path in the music folder, the names joined by `/` (`Roadtrip/Song.mp3` is in the playlist `Roadtrip`). */
   file: string
+  /** The playlist it belongs to: the folder of the music folder that has it; none for a song in the folder itself. */
+  playlist?: string
   title?: string
   artist?: string
   seconds: number
@@ -511,6 +516,31 @@ export type SpotifyCommand =
   | { action: 'repeat'; mode: SpotifyRepeat }
   /** Into Liked Songs or Your Library (`on`), or out of it. */
   | { action: 'save'; uri: string; on: boolean }
+  /** WestPlay Lite: a song (`spotify:track:…`) added to the queue of the device playing. */
+  | { action: 'queue'; uri: string }
+  /** WestPlay Lite, Spotify Connect: play on another of the account's devices (`SpotifyDevice.id`), or here. */
+  | { action: 'transfer'; device: string }
+  /** WestPlay Lite: start a Jam (what became of it comes in `SpotifyPlayback.jam`). */
+  | { action: 'jam' }
+
+/** One of the account's Spotify Connect devices (names and kinds, shown on this screen only). */
+export interface SpotifyDevice {
+  id: string
+  name: string
+  /** `computer`, `smartphone`, `speaker`, `tv`, `automobile`… as Spotify says. */
+  type: string
+  /** Playing on it now. */
+  active: boolean
+  /** WestPlay's own device. */
+  here: boolean
+}
+
+/** A Jam, as far as it has got: asked for, made (`link`, to share), or refused. */
+export interface SpotifyJam {
+  starting?: boolean
+  failed?: boolean
+  link?: string
+}
 
 export type SpotifyRepeat = 'off' | 'all' | 'one'
 
@@ -640,6 +670,9 @@ export interface SpotifyPlayback {
   /** Playing on WestPlay's own device, not another of the account's (a phone); missing: taken as here. */
   here?: boolean
   next: SpotifyTrack[]
+  /** WestPlay Lite: the account's Connect devices (the picker), and the Jam this page started, if it did. */
+  devices?: SpotifyDevice[]
+  jam?: SpotifyJam | null
 }
 
 /** What the Music app asks of Apple Music's web player (`westplay_host::apple_music::Command`), run hidden by
@@ -665,6 +698,8 @@ export type AppleMusicCommand =
   | { action: 'jump'; offset: number }
   | { action: 'favorite'; id: string; on: boolean }
   | { action: 'add'; id: string }
+  /** WestPlay Lite: a song, album or playlist queued after the one playing (`next`), or at the end. */
+  | { action: 'queue'; id: string; next?: boolean }
 
 export type AppleMusicRepeat = 'off' | 'all' | 'one'
 export type AppleMusicShelf = 'recent' | 'playlists' | 'artists' | 'albums' | 'songs'

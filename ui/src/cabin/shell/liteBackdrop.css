@@ -1,0 +1,26 @@
+/* WestPlay Lite's frosted backdrop: a 16 by 9 canvas stretched over the screen, softened a little, darkened to read
+   white text on (LiteBackdrop.tsx). A still layer: it costs nothing after its first drawing. */
+.lite-backdrop {
+  position: absolute;
+  /* Beyond the edges, where a blur fades. */
+  inset: -80px;
+  width: calc(100% + 160px);
+  height: calc(100% + 160px);
+  opacity: 0;
+  filter: blur(26px) saturate(1.25);
+  z-index: -1;
+  pointer-events: none;
+}
+
+.lite-backdrop[data-ready='true'] {
+  opacity: 1;
+}
+
+/* The darkening over it, so the words read as on CarPlay's. */
+.lite-backdrop-shade {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.3);
+  z-index: -1;
+  pointer-events: none;
+}

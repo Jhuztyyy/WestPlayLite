@@ -71,28 +71,27 @@ describe('navigate', () => {
 })
 
 describe('sidebarApps', () => {
-  it('shows one app of each kind, the last used of it, in a fixed order', () => {
-    // The last used music app, then Settings or Safari (YouTube never takes a slot). No Maps, Phone or Messages.
-    expect(sidebarApps(['youtube', 'spotify', 'music'], 2)).toEqual(['spotify', 'settings'])
-    expect(sidebarApps(['youtubeMusic', 'safari', 'spotify'], 2)).toEqual(['youtubeMusic', 'safari'])
+  it('shows the recently opened apps, newest first', () => {
+    expect(sidebarApps(['youtube', 'spotify', 'music', 'settings'], 3)).toEqual(['youtube', 'spotify', 'music'])
+    expect(sidebarApps(['settings', 'safari', 'spotify'], 2)).toEqual(['settings', 'safari'])
   })
 
-  it("takes each kind's first app until one of it is used", () => {
-    expect(sidebarApps([], 2)).toEqual(['music', 'settings'])
-    expect(sidebarApps(['youtube'], 2)).toEqual(['music', 'settings'])
+  it('shows only as many as the screen has room for, and never more than four', () => {
+    expect(sidebarApps(['spotify', 'music', 'youtube'], 1)).toEqual(['spotify'])
+    expect(sidebarApps(['spotify', 'music', 'youtube', 'settings', 'safari', 'youtubeMusic'], 9)).toHaveLength(4)
+    expect(sidebarApps(['spotify'], 0)).toEqual([])
   })
 
-  it('shows only as many as the screen has room for', () => {
-    expect(sidebarApps(['spotify'], 1)).toEqual(['spotify'])
-    expect(sidebarApps(['spotify'], 9)).toHaveLength(2)
+  it('leaves out an app this release does not have, and an app listed twice', () => {
+    expect(sidebarApps(['podcasts', 'spotify', 'spotify', 'music'], 3)).toEqual(['spotify', 'music'])
   })
 
-  it('remembers a music app however many others were opened since', () => {
+  it('puts an app first as it is opened, the others following in the order they were left', () => {
     let state = navigate(INITIAL_NAVIGATION, { type: 'openApp', app: 'youtubeMusic' })
-    for (const app of ['settings', 'youtube', 'safari', 'youtube'] as const) {
-      state = navigate(state, { type: 'openApp', app })
-    }
-    expect(sidebarApps(state.recents, 2)).toEqual(['youtubeMusic', 'safari'])
+    for (const app of ['settings', 'youtube', 'safari'] as const) state = navigate(state, { type: 'openApp', app })
+    expect(sidebarApps(state.recents, 3)).toEqual(['safari', 'youtube', 'settings'])
+    state = navigate(state, { type: 'openApp', app: 'settings' })
+    expect(sidebarApps(state.recents, 3)).toEqual(['settings', 'safari', 'youtube'])
   })
 })
 

@@ -198,8 +198,9 @@ function lightAt(bar: HTMLElement, x: number, y: number, page: number): number {
   return luminance(color) ?? page
 }
 
-/** How often the bar looks again while shown (and as the page scrolls). */
-const LOOK_EVERY = 200
+/** How often the bar looks again while shown (and as the page scrolls). WestPlay Lite: twice a second, not five
+ * times (each look reads the page's layout and styles at fourteen points). */
+const LOOK_EVERY = 500
 
 /** Whether what's under `bar` is light, looked at while `shown`: changed only when two looks in a row say
  * so. */

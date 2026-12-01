@@ -1,17 +1,55 @@
-import { startTransition, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, startTransition, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useAppIcon } from '../state/hooks'
 import { type AppId, APPS } from '../state/apps'
 import { useLaunchStyle, whenTransitionEnds } from '../state/launch'
 import { useLanguage, useText } from '../state/text'
 import { isCopied, noteOpened, openedBefore, saveCopy, savedCopy } from './launchCopies'
-import { MusicApp } from './music/MusicApp'
-import { PlayerApp } from './player/PlayerApp'
-import { SafariApp } from './safari/SafariApp'
-import { SettingsApp } from './settings/SettingsApp'
-import { SpotifyApp } from './spotify/SpotifyApp'
-import { YouTubeMusicApp } from './youtubeMusic/YouTubeMusicApp'
-import { YouTubeApp } from './youtube/YouTubeApp'
 import './apps.css'
+
+/**
+ * WestPlay Lite: each app is its own piece of the page's script and style, loaded the first time it is opened (or
+ * before, once the screen has settled: `preloadApps`). The page used to read, compile and style all seven at
+ * start, which is the weak processor's first seconds in the game, for apps that may never be opened.
+ */
+const loaders = {
+  music: () => import('./music/MusicApp').then((m) => ({ default: m.MusicApp })),
+  youtube: () => import('./youtube/YouTubeApp').then((m) => ({ default: m.YouTubeApp })),
+  spotify: () => import('./spotify/SpotifyApp').then((m) => ({ default: m.SpotifyApp })),
+  youtubeMusic: () => import('./youtubeMusic/YouTubeMusicApp').then((m) => ({ default: m.YouTubeMusicApp })),
+  settings: () => import('./settings/SettingsApp').then((m) => ({ default: m.SettingsApp })),
+  player: () => import('./player/PlayerApp').then((m) => ({ default: m.PlayerApp })),
+  safari: () => import('./safari/SafariApp').then((m) => ({ default: m.SafariApp })),
+}
+const MusicApp = lazy(loaders.music)
+const YouTubeApp = lazy(loaders.youtube)
+const SpotifyApp = lazy(loaders.spotify)
+const YouTubeMusicApp = lazy(loaders.youtubeMusic)
+const SettingsApp = lazy(loaders.settings)
+const PlayerApp = lazy(loaders.player)
+const SafariApp = lazy(loaders.safari)
+
+/**
+ * Loads the apps one at a time while the page is idle (a few seconds after it starts, then one every moment it has
+ * nothing to do), so an app is there when it's opened. Returns the function that stops it. The order is the likeliest
+ * first; one that fails to load is tried again when it's opened.
+ */
+export function preloadApps(): () => void {
+  const order = ['spotify', 'music', 'youtube', 'youtubeMusic', 'settings', 'player', 'safari'] as const
+  let index = 0
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const next = () => {
+    if (index >= order.length) return
+    const load = loaders[order[index++]]
+    const run = () =>
+      void load()
+        .catch(() => {})
+        .finally(() => (timer = setTimeout(next, 600)))
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 3000 })
+    else run()
+  }
+  timer = setTimeout(next, 6000)
+  return () => clearTimeout(timer)
+}
 
 /**
  * An open app: its window, which grows out of the icon that opened it and shrinks back into its Home icon
@@ -61,7 +99,10 @@ export function AppScreen({ app }: { app: AppId }) {
   }
   return (
     <div ref={appWindow} className="screen app-window" style={launch}>
-      <AppContent app={app} />
+      {/* Nothing while an app that hasn't loaded yet does (a moment, from the game's own files). */}
+      <Suspense fallback={null}>
+        <AppContent app={app} />
+      </Suspense>
     </div>
   )
 }

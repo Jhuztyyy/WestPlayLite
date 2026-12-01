@@ -317,3 +317,69 @@ html[data-transition='close']::view-transition-new(root) {
     transform: scale(0.96);
   }
 }
+
+/* --- WestPlay Lite: an app opening and closing ------------------------------------------------------------
+   The app window alone scales and fades: opacity and transform, so the graphics card does it by itself (no
+   snapshot of the screen, no blur, no layout). It grows from where the player pressed and shrinks back towards
+   it (`--launch-origin`, set by CabinApp's `Screens`). Home settles in under a closing app with a short fade.
+   Must match OPEN_MS and CLOSE_MS in state/launch.ts. */
+
+:root {
+  --lite-open-duration: 200ms;
+  --lite-close-duration: 160ms;
+  --lite-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.screen-slot.app-open,
+.screen-slot.app-close {
+  transform-origin: var(--launch-origin, 50% 50%);
+  /* Only while it moves: the layer goes with the class, and no graphics memory is kept for it. */
+  will-change: transform, opacity;
+}
+
+.screen-slot.app-open {
+  animation: lite-app-open var(--lite-open-duration) var(--lite-ease) both;
+}
+
+/* Above the screen settling in under it. */
+.screen-slot.app-close {
+  z-index: 2;
+  animation: lite-app-close var(--lite-close-duration) cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+.screen-slot.entering.from-app {
+  animation: lite-from-app var(--lite-close-duration) ease-out both;
+}
+
+@keyframes lite-app-open {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes lite-app-close {
+  to {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes lite-from-app {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The icons' own fades of the Home and Dashboard switch (above) are not for this. */
+.screen-slot.entering.from-app :is(.home-grid .app > img, .home-grid .label, .dashboard .map-tile, .dashboard .widget) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-slot.app-open,
+  .screen-slot.app-close,
+  .screen-slot.entering.from-app {
+    animation: none;
+  }
+}

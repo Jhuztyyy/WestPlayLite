@@ -41,12 +41,17 @@ pub fn folder_of(kind: Kind) -> Option<PathBuf> {
     Some(places::game_documents(kind)?.join("music"))
 }
 
-/// A song of the folder: its file's name, and what its tags say (none of them on a file without tags): its title,
-/// its artist, how long it is (seconds; 0: not known) and its cover (a file of the covers' folder).
+/// A song of the folder: its file (its path in the folder, the names joined by `/`: `Roadtrip/Song.mp3` is in the
+/// playlist `Roadtrip`), and what its tags say (none of them on a file without tags): its title, its artist, how long
+/// it is (seconds; 0: not known) and its cover (a file of the covers' folder).
 #[derive(Clone, Debug, PartialEq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Song {
     pub file: String,
+    /// The playlist it belongs to: the folder of the music folder that has it (WestPlay Lite: the folders of the
+    /// music folder are its playlists); none for a song in the music folder itself.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub playlist: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -67,21 +72,42 @@ fn plays(name: &str) -> bool {
 /// A folder's songs as they are on disk: each file's name, size and when it was written (to see a change).
 type Files = Vec<(String, u64, Option<SystemTime>)>;
 
-/// The folder's songs, as they are on disk now.
+/// How many names a song's path has at most: the music folder's songs, and those of its folders (playlists) and the
+/// folders inside them.
+const DEEPEST: usize = 3;
+
+/// The most songs listed: a folder of more is cut there, not listed for as long as it takes.
+const MOST: usize = 20_000;
+
+/// The folder's songs, as they are on disk now: those in it and in its folders (the playlists), each by its path from
+/// the folder (`Roadtrip/Song.mp3`). A link to another folder is not followed (it could lead back round), nor a
+/// folder whose name begins with a dot.
 fn look(folder: &Path) -> Files {
-    let mut files: Vec<_> = std::fs::read_dir(folder)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()))
-        .filter_map(|entry| {
-            let name = entry.file_name().into_string().ok()?;
-            let meta = entry.metadata().ok()?;
-            plays(&name).then(|| (name, meta.len(), meta.modified().ok()))
-        })
-        .collect();
+    let mut files = Files::new();
+    walk(folder, "", 1, &mut files);
     files.sort_by(|a, b| natural(&a.0, &b.0));
     files
+}
+
+/// `dir`'s songs and, `depth` names deep, those of its folders, added to `files` (`prefix`: its path from the folder).
+fn walk(dir: &Path, prefix: &str, depth: usize, files: &mut Files) {
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        if files.len() >= MOST {
+            return;
+        }
+        let Ok(kind) = entry.file_type() else { continue };
+        let Ok(name) = entry.file_name().into_string() else { continue };
+        let path = if prefix.is_empty() { name.clone() } else { format!("{prefix}/{name}") };
+        if kind.is_file() {
+            if plays(&name) {
+                if let Ok(meta) = entry.metadata() {
+                    files.push((path, meta.len(), meta.modified().ok()));
+                }
+            }
+        } else if kind.is_dir() && depth < DEEPEST && !name.starts_with('.') {
+            walk(&entry.path(), &path, depth + 1, files);
+        }
+    }
 }
 
 /// File names in the order Explorer lists them: case left aside, and numbers by their value (`2 x` before `10 x`).
@@ -123,7 +149,8 @@ fn natural(a: &str, b: &str) -> std::cmp::Ordering {
 /// A song's tags (none that can't be read: its file's name stands), its cover kept in `covers` (named by its
 /// bytes, so a cover shared by an album's songs is kept once).
 fn read_song(folder: &Path, file: &str, covers: &Path, kept: &mut BTreeSet<String>) -> Song {
-    let mut song = Song { file: file.to_owned(), title: None, artist: None, seconds: 0.0, cover: None };
+    let playlist = file.split_once('/').map(|(first, _)| first.to_owned());
+    let mut song = Song { file: file.to_owned(), playlist, title: None, artist: None, seconds: 0.0, cover: None };
     let Ok(tagged) = lofty::read_from_path(folder.join(file)) else { return song };
     song.seconds = tagged.properties().duration().as_secs_f64();
     let Some(tag) = tagged.primary_tag().or_else(|| tagged.first_tag()) else { return song };
@@ -281,11 +308,12 @@ pub enum Repeat {
 }
 
 impl Command {
-    /// Only songs of the folder pass: names, never paths (nothing outside the folder is served anyway).
+    /// Only songs of the folder pass: paths inside it of plain names, never a way up or out (nothing outside the folder
+    /// is served anyway).
     fn checked(&self) -> Self {
         match self {
             Command::Play { files: Some(files), index, shuffle } => Command::Play {
-                files: Some(files.iter().filter(|file| is_name(file)).cloned().collect()),
+                files: Some(files.iter().filter(|file| is_song_path(file)).cloned().collect()),
                 index: *index,
                 shuffle: *shuffle,
             },
@@ -299,7 +327,12 @@ fn is_name(file: &str) -> bool {
     !file.is_empty() && !file.contains(['/', '\\', ':']) && file != "." && file != ".."
 }
 
-/// What plays: the song (its file's name), playing or not (and loading: asked to play, its sound not come yet),
+/// A song's path in the folder: plain names (`is_name`) joined by `/`, not more than the folder's depth.
+fn is_song_path(file: &str) -> bool {
+    file.split('/').count() <= DEEPEST && file.split('/').all(is_name)
+}
+
+/// What plays: the song (its file, as the folder lists it), playing or not (and loading: asked to play, its sound not come yet),
 /// where (seconds), how long, the options, the volume (0 to 1), and where it is in the songs playing.
 #[derive(Clone, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -538,6 +571,49 @@ mod tests {
     }
 
     #[test]
+    fn lets_a_song_in_a_playlist_through_by_its_path_and_nothing_that_leaves_the_folder() {
+        assert!(is_song_path("a.mp3") && is_song_path("Roadtrip/a.mp3") && is_song_path("Roadtrip/Day 1/a.mp3"));
+        assert!(!is_song_path("") && !is_song_path("../a.mp3") && !is_song_path("Roadtrip/../a.mp3"));
+        assert!(!is_song_path("/a.mp3") && !is_song_path("Roadtrip//a.mp3") && !is_song_path("C:/a.mp3"));
+        assert!(!is_song_path("Roadtrip\\a.mp3") && !is_song_path("a/b/c/d.mp3"));
+        let play: Command = serde_json::from_str(
+            r#"{"action":"play","files":["Roadtrip/a.mp3","../x.mp3","b.ogg"]}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            play.checked(),
+            Command::Play { files: Some(vec!["Roadtrip/a.mp3".into(), "b.ogg".into()]), index: None, shuffle: None }
+        );
+    }
+
+    #[test]
+    fn lists_the_songs_of_its_folders_as_playlists_too() {
+        let dir = std::env::temp_dir().join(format!("westplay-music-playlists-{}", std::process::id()));
+        let covers = dir.join("covers");
+        let music = dir.join("music");
+        std::fs::create_dir_all(music.join("Roadtrip").join("Day 1")).unwrap();
+        std::fs::create_dir_all(music.join(".hidden")).unwrap();
+        std::fs::write(music.join("1 Loose.mp3"), b"x").unwrap();
+        std::fs::write(music.join("Roadtrip").join("2 Second.mp3"), b"x").unwrap();
+        std::fs::write(music.join("Roadtrip").join("10 Tenth.ogg"), b"x").unwrap();
+        std::fs::write(music.join("Roadtrip").join("Day 1").join("Deep.flac"), b"x").unwrap();
+        std::fs::write(music.join("Roadtrip").join("notes.txt"), b"x").unwrap();
+        std::fs::write(music.join(".hidden").join("Secret.mp3"), b"x").unwrap();
+        let songs = read(&music, &covers);
+        let listed: Vec<_> = songs.iter().map(|song| (song.file.as_str(), song.playlist.as_deref())).collect();
+        assert_eq!(
+            listed,
+            [
+                ("1 Loose.mp3", None),
+                ("Roadtrip/2 Second.mp3", Some("Roadtrip")),
+                ("Roadtrip/10 Tenth.ogg", Some("Roadtrip")),
+                ("Roadtrip/Day 1/Deep.flac", Some("Roadtrip")),
+            ]
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn lists_a_folder_without_tags_by_its_files_names() {
         let dir = std::env::temp_dir().join(format!("westplay-music-folder-{}", std::process::id()));
         let covers = dir.join("covers");
@@ -580,7 +656,14 @@ mod tests {
 
     #[test]
     fn says_where_the_folder_is_and_its_songs() {
-        let song = Song { file: "a.mp3".into(), title: Some("A".into()), artist: None, seconds: 12.5, cover: None };
+        let song = Song {
+            file: "a.mp3".into(),
+            playlist: None,
+            title: Some("A".into()),
+            artist: None,
+            seconds: 12.5,
+            cover: None,
+        };
         let message: serde_json::Value =
             serde_json::from_str(&folder_message(Some(Path::new("music")), &[song])).unwrap();
         assert_eq!(message["type"], "musicFolder");
