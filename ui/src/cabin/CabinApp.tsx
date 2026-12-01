@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { isInHost, postToHost } from '../shared/host'
 import { appleMusicPlayer, pauseAppleMusicWithGame } from './apps/music/pauseWithGame'
 import { BRIGHTNESS_STEP, keybinds, stepped } from './apps/keybinds'
@@ -17,8 +17,12 @@ import { logGuidance } from './maps/guidanceLog'
 import { routeClicksDuringTransitions } from './shell/clickThrough'
 import { installDragScroll } from './shell/dragScroll'
 import { Cursor } from './shell/Cursor'
+import { preloadApps } from './apps/AppScreen'
+import { ownVolumeShowing } from './apps/ownVolume'
+import { LiteMenuLayer } from './shell/LiteMenuLayer'
 import { Shell } from './shell/Shell'
 import { showBrightness, showVolume } from './shell/volumeShown'
+import { lightMotion, motionFor, originIn, type SlotMotion, trackPointer } from './state/launch'
 import { type Route, routeKey } from './state/navigation'
 import { nextPhaseAt, type PowerPhase } from './state/power'
 import { meterFrames } from './state/frameMeter'
@@ -61,6 +65,10 @@ export function CabinApp() {
   // The guidance shown, every 30 s with a route, for the host's log (maps/guidanceLog.ts).
   useEffect(() => logGuidance(), [])
   useEffect(() => routeClicksDuringTransitions(), [])
+  // Where the player presses: the app opens from there and closes towards it (state/launch.ts).
+  useEffect(() => trackPointer(), [])
+  // The apps load while the page is idle, a few seconds after it starts (apps/AppScreen.tsx).
+  useEffect(() => preloadApps(), [])
   // Lists follow a drag, as on a touch screen (the cab has a mouse).
   useEffect(() => installDragScroll(), [])
   // The page's language, so text set in capitals follows its rules (Turkish: i to İ, not I).
@@ -88,6 +96,7 @@ export function CabinApp() {
     >
       {/* The screen mounts when the power is on, and fades in after the boot. */}
       {powered && <Screens route={route} />}
+      {powered && <LiteMenuLayer />}
     </Shell>
   )
 }
@@ -107,8 +116,9 @@ function followKeybinds(): () => void {
       showBrightness(level)
       return
     }
-    const shown = binds.press(action)
-    if (shown) showVolume(shown.volume)
+    const shown = binds.press(action, live.volumeStep)
+    // Not over a player's own volume slider: with its Now Playing open, the slider shows it (apps/ownVolume.ts).
+    if (shown && !ownVolumeShowing()) showVolume(shown.volume)
   })
   return () => {
     stop()
@@ -154,20 +164,35 @@ function usePowerClock() {
 /** Must match --switch-duration in shell/transitions.css. */
 const SWITCH_MS = 420
 
+/** A screen on its way out: Home or the Dashboard trading places with the other, or an app closing. */
+interface Leaving {
+  route: Route
+  to: 'home' | 'dashboard'
+  /** An app closing: the window itself scales and fades, kept as it is (not built again). */
+  motion: 'close' | null
+}
+
 /**
  * The screen for the route. Home and the Dashboard trade places live: the old one stays a moment, moving
- * and fading out while the new one comes in (shell/transitions.css). Any other change swaps at once; app
- * launches are animated by View Transitions (state/launch.ts). A press during a switch starts the next one
- * from wherever things are.
+ * and fading out while the new one comes in (shell/transitions.css). An app opens by scaling and fading in from
+ * where the player pressed, and closes the same way back: WestPlay Lite's own motion, opacity and transform of
+ * the app window alone (no View Transition, which pictures the whole screen: state/launch.ts). The closing app
+ * is the same window, still mounted a moment (its slot keeps its key), not built a second time. A press during a
+ * motion starts the next one from wherever things are.
  */
 function Screens({ route }: { route: Route }) {
   const [shown, setShown] = useState(route)
-  const [leaving, setLeaving] = useState<{ route: Route; to: 'home' | 'dashboard' } | null>(null)
+  const [leaving, setLeaving] = useState<Leaving | null>(null)
+  const [motion, setMotion] = useState<SlotMotion | null>(null)
 
   // Adjusting state during render: the shown screen follows the route.
   if (routeKey(route) !== routeKey(shown)) {
     const betweenBases = shown.kind !== 'app' && route.kind !== 'app'
-    setLeaving(betweenBases ? { route: shown, to: route.kind as 'home' | 'dashboard' } : null)
+    const move = lightMotion() ? motionFor(shown, route) : null
+    if (betweenBases) setLeaving({ route: shown, to: route.kind as 'home' | 'dashboard', motion: null })
+    else if (move === 'close') setLeaving({ route: shown, to: route.kind as 'home' | 'dashboard', motion: 'close' })
+    else setLeaving(null)
+    setMotion(move)
     setShown(route)
   }
 
@@ -176,28 +201,63 @@ function Screens({ route }: { route: Route }) {
   // its end. The timer is there only for an animation that never runs.
   useEffect(() => {
     if (!leaving) return
-    const timer = setTimeout(() => setLeaving(null), SWITCH_MS * 3)
+    const timer = setTimeout(() => setLeaving(null), leaving.motion ? 400 : SWITCH_MS * 3)
     return () => clearTimeout(timer)
   }, [leaving])
 
-  const switching = leaving ? ` to-${leaving.to}` : ''
+  // The window's own origin: where the player pressed, set before the first frame of its motion.
+  const opening = useRef<HTMLDivElement>(null)
+  const closing = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (motion === 'open' && opening.current)
+      opening.current.style.setProperty('--launch-origin', originIn(opening.current))
+  }, [motion, shown])
+  useLayoutEffect(() => {
+    if (leaving?.motion && closing.current)
+      closing.current.style.setProperty('--launch-origin', originIn(closing.current))
+  }, [leaving])
+
+  const switching = leaving && !leaving.motion ? ` to-${leaving.to}` : ''
+  const shownClass = leaving
+    ? leaving.motion
+      ? 'screen-slot entering from-app'
+      : `screen-slot entering${switching}`
+    : motion === 'open'
+      ? 'screen-slot app-open'
+      : 'screen-slot'
+  const ends = (event: { target: EventTarget; currentTarget: EventTarget }) => event.target === event.currentTarget
+  // One list with keys, so the app that closes keeps its place in the tree (its key is the one it had as the
+  // shown screen) and isn't built again.
   return (
     <>
-      {leaving && (
-        <div key={`out:${routeKey(leaving.route)}`} className={`screen-slot leaving${switching}`} aria-hidden>
-          <RouteScreen route={leaving.route} />
-        </div>
-      )}
-      <div
-        key={routeKey(shown)}
-        className={leaving ? `screen-slot entering${switching}` : 'screen-slot'}
-        // Its own animation, not one of its icons' (theirs bubble up here too).
-        onAnimationEnd={(event) => {
-          if (leaving && event.target === event.currentTarget) setLeaving(null)
-        }}
-      >
-        <RouteScreen route={shown} />
-      </div>
+      {[
+        leaving && (
+          <div
+            key={leaving.motion ? routeKey(leaving.route) : `out:${routeKey(leaving.route)}`}
+            ref={leaving.motion ? closing : undefined}
+            className={leaving.motion ? 'screen-slot leaving app-close' : `screen-slot leaving${switching}`}
+            onAnimationEnd={(event) => {
+              if (leaving.motion && ends(event)) setLeaving(null)
+            }}
+            aria-hidden
+          >
+            <RouteScreen route={leaving.route} />
+          </div>
+        ),
+        <div
+          key={routeKey(shown)}
+          ref={opening}
+          className={shownClass}
+          // Its own animation, not one of its icons' (theirs bubble up here too).
+          onAnimationEnd={(event) => {
+            if (!ends(event)) return
+            if (leaving && !leaving.motion) setLeaving(null)
+            else if (motion === 'open') setMotion(null)
+          }}
+        >
+          <RouteScreen route={shown} />
+        </div>,
+      ]}
     </>
   )
 }

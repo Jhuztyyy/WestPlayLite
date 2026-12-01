@@ -3,8 +3,18 @@ import { useKeyName } from '../keys'
 import { Group, KeyChooser, Note, Panel, Row, Slider, Switch } from '../room/parts'
 import { n, useWords } from '../room/room'
 import { GLOW, openAndClose, useScreenAt, useTour } from '../room/screen'
-import { type Binding, DEFAULT_KEY, KEYBIND_IDS, type KeybindId, SENSITIVITY, type Settings } from '../useSettings'
+import {
+  type Binding,
+  DEFAULT_KEY,
+  KEYBIND_IDS,
+  type KeybindId,
+  SENSITIVITY,
+  type Settings,
+  VOLUME_STEPS,
+} from '../useSettings'
 import { KeyButton } from './KeyButton'
+import { liteWords } from './liteWords'
+import './liteControls.css'
 import type { PageProps } from './page'
 
 /**
@@ -50,6 +60,25 @@ export function Controls({ settings: state, cw }: PageProps) {
               />
             }
           />
+        </Group>
+      )}
+      {settings && (
+        <Group title={liteWords.volumeKeys} place={5}>
+          <Row title={liteWords.volumeStep} detail={liteWords.volumeStepDetail} />
+          <div className="lite-steps lite-steps-wide" role="radiogroup" aria-label={liteWords.volumeStep}>
+            {VOLUME_STEPS.map((percent) => (
+              <button
+                key={percent}
+                type="button"
+                role="radio"
+                aria-checked={settings.interaction.volumeStep === percent}
+                className={settings.interaction.volumeStep === percent ? 'lite-step on' : 'lite-step'}
+                onClick={() => update({ ...settings, interaction: { ...settings.interaction, volumeStep: percent } })}
+              >
+                {percent}%
+              </button>
+            ))}
+          </div>
         </Group>
       )}
       {settings && <Keybinds settings={settings} update={update} w={w} />}

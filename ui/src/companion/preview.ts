@@ -72,7 +72,7 @@ const UPDATE: Offer | null = query.has('update')
   : null
 
 let settings: Settings = {
-  interaction: { key: 0xa4, mode: 'hold', sensitivity: 1.4 },
+  interaction: { key: 0xa4, mode: 'hold', sensitivity: 1.4, volumeStep: 5 },
   keybinds: {
     volumeDown: { key: 0x31, withInteractionKey: true },
     playPause: { key: 0x32, withInteractionKey: true },

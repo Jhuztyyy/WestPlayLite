@@ -24,7 +24,36 @@ describe('power', () => {
       { type: 'electrics', on: false, at: 0 },
       { type: 'electrics', on: true, at: 1000, truckScreen: false },
     ])
-    expect(state).toEqual({ phase: 'connecting', since: 1000, observed: true })
+    expect(state).toEqual({ phase: 'connecting', since: 1000, observed: true, tablet: true })
+  })
+
+  it('shows the brand splash for a truck with a screen of its own after a truck with the tablet', () => {
+    // The tablet's layout is still the one known when the electrics come on; the truck's own arrives a moment later.
+    const connecting = run([
+      { type: 'electrics', on: false, at: 0 },
+      { type: 'electrics', on: true, at: 1000, truckScreen: false },
+    ])
+    expect(connecting.phase).toBe('connecting')
+    const splash = power(connecting, { type: 'screen', truckScreen: true, at: 1400 })
+    expect(splash).toEqual({ phase: 'splash', since: 1400, observed: true })
+    expect(power(splash, { type: 'tick', at: 1400 + SPLASH_MS }).phase).toBe('connecting')
+  })
+
+  it('keeps the tablet without a splash, and a boot that already has its splash or is past connecting', () => {
+    const tablet = run([
+      { type: 'electrics', on: false, at: 0 },
+      { type: 'electrics', on: true, at: 1000, truckScreen: false },
+    ])
+    expect(power(tablet, { type: 'screen', truckScreen: false, at: 1100 })).toBe(tablet)
+    expect(power(tablet, { type: 'screen', truckScreen: true, at: 1000 + 2600 })).toBe(tablet)
+    const own = run([
+      { type: 'electrics', on: false, at: 0 },
+      { type: 'electrics', on: true, at: 1000 },
+    ])
+    expect(power(own, { type: 'screen', truckScreen: true, at: 1100 })).toBe(own)
+    // Started mid-drive, with no tablet in sight: it only reconnects.
+    const midDrive = run([{ type: 'electrics', on: true, at: 100 }])
+    expect(power(midDrive, { type: 'screen', truckScreen: true, at: 200 })).toBe(midDrive)
   })
 
   it('advances splash → connecting → on with time', () => {

@@ -9,7 +9,7 @@ import './dashboard.css'
 export function Dashboard() {
   const nowPlaying = useCabin((state) => state.dashboardWidgets.nowPlaying)
   return (
-    <section className="screen dashboard dashboard-lite" aria-label="Dashboard">
+    <section className="screen dashboard" aria-label="Dashboard">
       <div className="widgets" hidden={!nowPlaying}>
         <NowPlayingWidget />
       </div>

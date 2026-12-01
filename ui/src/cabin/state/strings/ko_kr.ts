@@ -454,7 +454,7 @@ export const strings: Strings = {
     automatic: '자동',
     automaticFooter: '밤이나 전조등이 켜져 있을 때 다크로 바뀌어요. 트럭의 조도 센서와 같은 방식이에요.',
     vehicleBar: '차량 바',
-    vehicleBarFooter: 'WestPlay 옆에 있는 트럭의 정보 바예요. 끄면 WestPlay가 화면 전체를 채워요.',
+    vehicleBarFooter: 'WestPlay Lite 옆에 있는 트럭의 정보 바예요. 끄면 WestPlay가 화면 전체를 채워요.',
     textSize: '텍스트 크기',
     reduceTransparency: '투명도 줄이기',
     brightness: '밝기',

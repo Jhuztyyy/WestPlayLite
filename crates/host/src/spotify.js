@@ -683,10 +683,10 @@
     [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('')
 
   // A Connect request from this page's device, to it (playing here) or to the one playing (the controls).
-  const connectRequest = async (method, path, body, here) => {
+  const connectRequest = async (method, path, body, here, target) => {
     if (!connect.endpoint || !connect.device) throw new Error('no device')
     await session()
-    const to = here ? connect.device : (connect.active ?? connect.device)
+    const to = target ?? (here ? connect.device : (connect.active ?? connect.device))
     const response = await pageFetch(`${connect.endpoint}/v1/${path}/from/${connect.device}/to/${to}`, {
       method,
       headers: {
@@ -947,6 +947,48 @@
         repeating_context: mode !== 'off',
         repeating_track: mode === 'one',
       }),
+    // WestPlay Lite: a song added to the queue, Connect's own command (the device playing queues it, a phone too).
+    queue: ({ uri }) =>
+      command('add_to_queue', { track: { uri: inward(uri), metadata: { is_queued: 'true' }, provider: 'queue' } }),
+    // WestPlay Lite: Spotify Connect: what plays moves to another of the account's devices (or back to this one),
+    // where it was, playing as it was.
+    transfer: ({ device }) =>
+      connectRequest(
+        'POST',
+        'connect/transfer',
+        { transfer_options: { restore_paused: 'restore' }, command_id: commandId() },
+        false,
+        String(device),
+      ),
+    // WestPlay Lite: Start a Jam (Spotify's own: the session the other phones join by its link). Best effort:
+    // Spotify has no public way to start one, so this asks as its web player does and says if it didn't work.
+    jam: async () => {
+      jam = { starting: true }
+      tellPlayback()
+      try {
+        await session()
+        const origin = new URL(connect.endpoint).origin
+        const response = await pageFetch(
+          `${origin}/social-connect/v2/sessions/current_or_new?local_device_id=${connect.device}&type=REMOTE&activate=true`,
+          {
+            method: 'GET',
+            headers: {
+              authorization: auth.headers.authorization,
+              'client-token': auth.headers['client-token'],
+              accept: 'application/json',
+            },
+          },
+        )
+        if (!response.ok) throw new Error(`jam: ${response.status}`)
+        const session_ = await response.json()
+        const token = session_?.join_session_token ?? session_?.joinSessionToken
+        if (typeof token !== 'string' || !/^[\w-]{6,80}$/.test(token)) throw new Error('jam: no link')
+        jam = { link: `https://open.spotify.com/socialsession/${token}` }
+      } catch {
+        jam = { failed: true }
+      }
+      tellPlayback()
+    },
     save: async ({ uri, on }) => {
       await query(on ? 'addToLibrary' : 'removeFromLibrary', {
         libraryItemUris: [inward(uri)],
@@ -958,7 +1000,9 @@
 
   // --- What plays -------------------------------------------------------------------------------------------
 
-  const player = { state: null }
+  const player = { state: null, devices: [] }
+  // WestPlay Lite: the Jam this page started: `{ starting }`, `{ link }` once it has, `{ failed }`; none yet: null.
+  let jam = null
   // Songs' names and covers, asked for once each (this session).
   const songs = new Map()
   const contexts = new Map()
@@ -973,6 +1017,17 @@
     if (!connect.device && connect.observer) {
       connect.device = devices.find((id) => id.length === 40 && id.startsWith(connect.observer)) ?? null
     }
+    // WestPlay Lite: the account's devices, for the picker (Spotify Connect): their names and kinds only, shown on
+    // this screen; never kept and never sent anywhere else.
+    player.devices = Object.entries(cluster.devices ?? {})
+      .slice(0, 12)
+      .map(([id, device]) => ({
+        id,
+        name: String(device?.name ?? device?.device_type ?? '').slice(0, 60),
+        type: String(device?.device_type ?? '').toLowerCase().slice(0, 24),
+        active: id === cluster.active_device_id,
+        here: id === connect.device,
+      }))
     // Connect leaves a volume of 0 out (it was read as none: no volume bar, and the volume kept was never given
     // back, the song playing on unheard).
     step(`cluster:${state.is_playing && !state.is_paused ? 'playing' : 'paused'}`)
@@ -1093,6 +1148,8 @@
           // pauses with the game.
           here: here(),
           next: state.next.map((uri) => songs.get(uri)).filter(Boolean),
+          devices: player.devices,
+          jam,
         },
       })
     })

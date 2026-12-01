@@ -408,7 +408,7 @@ function Progress({ playback }: { playback: Playback }) {
 function Words({ playback, track }: { playback: Playback; track: AppleMusicTrack }) {
   const text = useText()
   const asked = useAsked({ ask: 'lyrics', id: track.id })
-  const now = useNow(playback.playing)
+  const now = useNow(playback.playing, true)
   const lyrics = asked.answer
   if (asked.failed) {
     return (

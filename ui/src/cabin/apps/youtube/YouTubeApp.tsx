@@ -44,6 +44,8 @@ import {
   type View,
   type Watched,
 } from './youtube'
+import { menuJustOpened, videoMenu } from './menu'
+import { VideoMenu } from './VideoMenu'
 import { VideoHole } from './VideoHole'
 import './youtube.css'
 
@@ -129,6 +131,7 @@ export function YouTubeApp() {
         )}
       </div>
       {!typing && <NowPlaying />}
+      <VideoMenu />
     </section>
   )
 }
@@ -273,6 +276,7 @@ function SignedInHome({ onSearch }: { onSearch(query: string): void }) {
 function LocalHome({ onSearch }: { onSearch(query: string): void }) {
   const text = useText()
   const watched = useYouTube((store) => store.watched)
+  const watchLater = useYouTube((store) => store.watchLater)
   const searches = useYouTube((store) => store.searches)
   return (
     <div className="yt-scroll yt-home">
@@ -290,6 +294,30 @@ function LocalHome({ onSearch }: { onSearch(query: string): void }) {
           <div className="yt-shelf">
             {watched.slice(0, 12).map((w) => (
               <ShelfCard key={w.video.video} watched={w} />
+            ))}
+          </div>
+        </section>
+      )}
+      {watchLater.length > 0 && (
+        <section>
+          <div className="yt-section-title">
+            <h3 className="yt-section">Watch later</h3>
+          </div>
+          <div className="yt-shelf">
+            {watchLater.slice(0, 12).map((video) => (
+              <button
+                key={video.video}
+                type="button"
+                className="yt-card"
+                {...videoMenu(video)}
+                onClick={() => {
+                  if (!menuJustOpened()) play(video)
+                }}
+              >
+                <Thumbnail video={video} />
+                <span className="yt-title">{video.title}</span>
+                <span className="yt-sub">{video.channel}</span>
+              </button>
             ))}
           </div>
         </section>
@@ -338,7 +366,14 @@ function SectionTitle({ title, onClear }: { title: string; onClear(): void }) {
 function ShelfCard({ watched }: { watched: Watched }) {
   const { video, time, duration } = watched
   return (
-    <button type="button" className="yt-card" onClick={() => play(video)}>
+    <button
+      type="button"
+      className="yt-card"
+      {...videoMenu(video)}
+      onClick={() => {
+        if (!menuJustOpened()) play(video)
+      }}
+    >
       <Thumbnail video={video} progress={duration > 0 ? time / duration : 0} />
       <span className="yt-title">{video.title}</span>
       <span className="yt-sub">{video.channel}</span>
@@ -706,7 +741,10 @@ function VideoList({
             role="button"
             tabIndex={0}
             className="yt-card yt-feed-card"
-            onClick={() => onPlay(video)}
+            {...videoMenu(video)}
+            onClick={() => {
+              if (!menuJustOpened()) onPlay(video)
+            }}
           >
             <Thumbnail video={video} />
             <span className="yt-meta">
@@ -720,7 +758,16 @@ function VideoList({
             </span>
           </div>
         ) : (
-          <div key={video.video} role="button" tabIndex={0} className="yt-row" onClick={() => onPlay(video)}>
+          <div
+            key={video.video}
+            role="button"
+            tabIndex={0}
+            className="yt-row"
+            {...videoMenu(video)}
+            onClick={() => {
+              if (!menuJustOpened()) onPlay(video)
+            }}
+          >
             <Thumbnail video={video} />
             <span className="yt-row-text">
               <span className="yt-title">{video.title}</span>

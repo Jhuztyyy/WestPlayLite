@@ -1,8 +1,11 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { MoreButton } from '../../shell/LiteMoreButton'
+import { useMenuTrigger } from '../../shell/liteMenu'
 import { useText } from '../../state/text'
+import { trackMenuItems } from './liteTrackMenu'
 import { Equalizer, HeartGlyph, PinGlyph, DownloadedGlyph } from './glyphs'
 import { clock, type Covered, trackCover, useKindLine, usePlaysFrom } from './look'
-import { currentTrack, type SpotifyItem, type SpotifyTrack, useSpotify } from './spotify'
+import { currentTrack, type SpotifyItem, type SpotifyTrack, useSaved, useSpotify } from './spotify'
 
 /** The pieces the Spotify app's pages share: covers, cards and their shelves, rows. */
 
@@ -148,20 +151,29 @@ export function TrackRow({
     const now = state.playback?.context?.uri === contextUri ? currentTrack(state.playback) : null
     return now?.uri === track.uri ? (state.playback!.playing ? PLAYING_TRACK : CURRENT) : OTHER
   })
+  const saved = useSaved(track.uri, track.saved)
+  // WestPlay Lite: the song's menu, by right click, long press or its "more" button.
+  const items = () => trackMenuItems(track, saved, { added: text.spotify.added, removed: text.spotify.removed })
+  const trigger = useMenuTrigger(items, track.name)
   return (
-    <button type="button" className={current ? 'sp-track sp-current' : 'sp-track'} onClick={onPlay}>
-      {number !== null && <span className="sp-track-number">{current ? <Equalizer playing={playing} /> : number}</span>}
-      {cover && <Cover item={trackCover(track)} />}
-      <span className="sp-track-text">
-        <span className="sp-track-name">{track.name}</span>
-        <span className="sp-track-artists">
-          {track.explicit && <span className="sp-explicit">{text.spotify.explicit}</span>}
-          {track.artists.map((artist) => artist.name).join(', ')}
+    <div className="sp-track-line" {...trigger}>
+      <button type="button" className={current ? 'sp-track sp-current' : 'sp-track'} onClick={onPlay}>
+        {number !== null && (
+          <span className="sp-track-number">{current ? <Equalizer playing={playing} /> : number}</span>
+        )}
+        {cover && <Cover item={trackCover(track)} />}
+        <span className="sp-track-text">
+          <span className="sp-track-name">{track.name}</span>
+          <span className="sp-track-artists">
+            {track.explicit && <span className="sp-explicit">{text.spotify.explicit}</span>}
+            {track.artists.map((artist) => artist.name).join(', ')}
+          </span>
         </span>
-      </span>
-      {number === null && current && <Equalizer playing={playing} />}
-      <span className="sp-track-time">{clock(track.duration)}</span>
-    </button>
+        {number === null && current && <Equalizer playing={playing} />}
+        <span className="sp-track-time">{clock(track.duration)}</span>
+      </button>
+      <MoreButton items={items} title={track.name} />
+    </div>
   )
 }
 

@@ -1,4 +1,6 @@
 import { type CSSProperties, type ReactNode, useState } from 'react'
+import { MoreButton } from '../../shell/LiteMoreButton'
+import { useMenuTrigger } from '../../shell/liteMenu'
 import { useText } from '../../state/text'
 import {
   type AppleMusicItem,
@@ -9,9 +11,11 @@ import {
   openView,
   playFrom,
   useAppleMusic,
+  useFavorite,
 } from './appleMusic'
 import { ChevronRightGlyph, NoteGlyph, RadioGlyph } from './glyphs'
 import { type Covered, trackCover } from './look'
+import { trackMenuItems } from './liteTrackMenu'
 
 /** The pieces the Music app's pages share: covers, cards and their shelves, song rows. */
 
@@ -212,26 +216,39 @@ export function SongRow({
   contextId?: string | null
   end?: ReactNode
 }) {
+  const text = useText()
   const state = usePlayingSong(track, contextId)
+  const favorite = useFavorite(track)
+  // WestPlay Lite: the song's menu, by right click, long press or its "more" button.
+  const items = () =>
+    trackMenuItems(track, favorite, {
+      favorited: text.appleMusic.favorited,
+      unfavorited: text.appleMusic.unfavorited,
+      added: text.appleMusic.added,
+    })
+  const trigger = useMenuTrigger(items, track.name)
   return (
-    <button type="button" className={state ? 'am-song am-current' : 'am-song'} onClick={onPlay}>
-      {cover ? (
-        <span className="am-song-cover">
-          <Cover item={trackCover(track)} />
-          {state && <Bars playing={state === 'playing'} />}
+    <div className="am-song-line" {...trigger}>
+      <button type="button" className={state ? 'am-song am-current' : 'am-song'} onClick={onPlay}>
+        {cover ? (
+          <span className="am-song-cover">
+            <Cover item={trackCover(track)} />
+            {state && <Bars playing={state === 'playing'} />}
+          </span>
+        ) : (
+          <span className="am-song-number">{state ? <Bars playing={state === 'playing'} /> : number}</span>
+        )}
+        <span className="am-song-text">
+          <span className="am-song-name">
+            {track.name}
+            {track.explicit && <Explicit />}
+          </span>
+          {(cover || !number) && <span className="am-song-by">{track.artist}</span>}
         </span>
-      ) : (
-        <span className="am-song-number">{state ? <Bars playing={state === 'playing'} /> : number}</span>
-      )}
-      <span className="am-song-text">
-        <span className="am-song-name">
-          {track.name}
-          {track.explicit && <Explicit />}
-        </span>
-        {(cover || !number) && <span className="am-song-by">{track.artist}</span>}
-      </span>
-      {end}
-    </button>
+        {end}
+      </button>
+      <MoreButton items={items} title={track.name} />
+    </div>
   )
 }
 

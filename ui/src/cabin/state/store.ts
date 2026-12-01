@@ -1,3 +1,4 @@
+import { toVolumeStep, VOLUME_STEP } from '../apps/keybinds'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import {
@@ -49,7 +50,17 @@ import type { Point, RouteNode } from '../maps/route'
 import { DEFAULT_WALLPAPER_ID } from '../wallpapers'
 import { isReleasedApp } from './apps'
 import type { AppearanceMode } from './appearance'
-import { afterRunningTransition, animateNavigation, launchFor, type LaunchOrigin } from './launch'
+import {
+  afterRunningTransition,
+  animateNavigation,
+  beginSettle,
+  CLOSE_MS,
+  launchFor,
+  type LaunchOrigin,
+  lightMotion,
+  motionFor,
+  OPEN_MS,
+} from './launch'
 import {
   INITIAL_NAVIGATION,
   navigate,
@@ -306,6 +317,8 @@ export interface LiveState {
   gameLanguage: string | null
   /** The language the player chose in the companion, over the game's (a game code); `null`: the game's. */
   chosenLanguage: string | null
+  /** How far each press of the volume keys turns the music, as a share of the whole (Controls: Volume step). */
+  volumeStep: number
   /** The player's profile has the game's time zones on (its `g_time_zones`): the clock is the time where
    * the truck is (state/timeZone.ts). */
   timeZones: boolean
@@ -375,7 +388,18 @@ let heldCast: string | null = null
 /** Opens the YouTube app on a video a phone cast, and plays it. */
 function startCast(video: string): void {
   go({ type: 'openApp', app: 'youtube' })
-  playCast({ video, title: '', channel: '', avatar: null, thumbnail: null, duration: '', views: '', age: '', live: false })
+  // Only its id is known: the title and channel come from the player once it has the video (youtube.ts).
+  playCast({
+    video,
+    title: '',
+    channel: '',
+    avatar: null,
+    thumbnail: `https://i.ytimg.com/vi/${video}/hqdefault.jpg`,
+    duration: '',
+    views: '',
+    age: '',
+    live: false,
+  })
 }
 
 export const useLive = create<LiveState>()(() => ({
@@ -388,6 +412,7 @@ export const useLive = create<LiveState>()(() => ({
   hvtMap: null,
   gameLanguage: null,
   chosenLanguage: null,
+  volumeStep: VOLUME_STEP,
   timeZones: false,
   mph: false,
   clockShift: 0,
@@ -495,6 +520,10 @@ function receiveHostMessage(now: () => number): (message: HostMessage) => void {
       case 'screen':
         // A layout this UI doesn't know yet (newer plugin) is treated like a screen without a profile.
         useLive.setState({ screenLayout: isScreenLayoutId(message.layout) ? message.layout : null })
+        // Known only once the game has drawn it, after the electrics came on: after a truck with the tablet, a truck
+        // with a screen of its own shows its brand's logo (state/power.ts).
+        if (isScreenLayoutId(message.layout))
+          useCabin.getState().powerEvent({ type: 'screen', truckScreen: message.layout !== 'tablet', at: now() })
         break
       case 'settings': {
         const cabin = useCabin.getState()
@@ -508,7 +537,10 @@ function receiveHostMessage(now: () => number): (message: HostMessage) => void {
           mapBuildings: message.buildings !== false,
           mapRoads: message.roads !== false,
         })
-        useLive.setState({ chosenLanguage: typeof message.language === 'string' ? message.language : null })
+        useLive.setState({
+          chosenLanguage: typeof message.language === 'string' ? message.language : null,
+          volumeStep: toVolumeStep(message.volumeStep),
+        })
         setIcons({
           iconSet: message.iconSet ?? null,
           iconStyle: isIconStyle(message.iconStyle) ? message.iconStyle : 'auto',
@@ -642,9 +674,9 @@ function receiveHostMessage(now: () => number): (message: HostMessage) => void {
 let latestNavigation = 0
 
 /**
- * Navigates the way a player does, animated: an app grows out of the icon that opened it (`origin`) and
- * shrinks back into its Home or sidebar icon when it closes; Home and the Dashboard trade places
- * (state/launch.ts).
+ * Navigates the way a player does, animated: an app opens from where the player pressed and closes towards it;
+ * Home and the Dashboard trade places (state/launch.ts; WestPlay Lite's motion is opacity and scale of the app
+ * window alone).
  *
  * Like a touchscreen, every press counts and the last one is what you see: a press during an animation
  * finishes it, presses overtaken by a later one apply at once, and the last one animates.
@@ -658,6 +690,10 @@ export function go(action: NavigationAction, origin: LaunchOrigin | null = null)
     // Overtaken by a later press, nothing to change, or Home and the Dashboard trading places (animated live
     // by CabinApp's `Screens`): no View Transition.
     const betweenBases = before.kind !== 'app' && after.kind !== 'app'
+    // WestPlay Lite's light open/close motion (CabinApp's `Screens`): what waits for the screen to settle (an app's
+    // first build) waits for it.
+    const motion = motionFor(before, after)
+    if (motion && lightMotion()) beginSettle(motion === 'open' ? OPEN_MS : CLOSE_MS)
     if (id !== latestNavigation || routeKey(after) === routeKey(before) || betweenBases) {
       cabin.navigate(action)
       return

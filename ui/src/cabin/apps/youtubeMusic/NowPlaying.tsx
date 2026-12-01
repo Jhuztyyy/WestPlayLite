@@ -1,3 +1,5 @@
+import { LiteBackdrop } from '../../shell/LiteBackdrop'
+import { Marquee } from '../../shell/LiteMarquee'
 import { type CSSProperties, type PointerEvent, useRef, useState } from 'react'
 import { useText } from '../../state/text'
 import { useCoverColor } from './coverColor'
@@ -23,7 +25,6 @@ import {
 import { Cover, Failed, Section } from './parts'
 import { VideoPicture } from './VideoPicture'
 import {
-  type Panel,
   type Playback,
   type YouTubeMusicItem,
   cycleRepeat,
@@ -202,7 +203,7 @@ function Progress({ playback }: { playback: Playback }) {
       />
       <div className="ytm-times">
         <span>{clock(dragged ?? position)}</span>
-        <span>{duration > 0 ? clock(duration) : ''}</span>
+        <span>{duration > 0 ? `−${clock(Math.max(0, duration - (dragged ?? position)))}` : ''}</span>
       </div>
     </div>
   )
@@ -243,16 +244,17 @@ export function NowPlaying() {
   // The Video side, on a song that has a music video: its picture in the cover's place.
   const picture = playback.video && track.hasVideo
   const close = () => useYouTubeMusic.setState({ nowPlaying: false, panel: null })
-  const tabs: Panel[] = ['upNext', 'lyrics', 'related']
   return (
     <div
-      className="ytm-now"
+      className="ytm-now ytml"
       role="dialog"
       aria-label={words.nowPlaying}
       style={color ? ({ '--now-color': color } as CSSProperties) : undefined}
     >
+      <LiteBackdrop src={track.image} />
+      <div className="lite-backdrop-shade" />
       <header className="ytm-now-top">
-        <button type="button" className="ytm-round" aria-label={words.close} onClick={close}>
+        <button type="button" className="ytm-round ytm-back" aria-label={words.close} onClick={close}>
           <ChevronDownGlyph size={34} />
         </button>
         {track.hasVideo ? (
@@ -279,14 +281,24 @@ export function NowPlaying() {
         ) : (
           <span />
         )}
-        <button
-          type="button"
-          className="ytm-round"
-          aria-label={words.moreActions}
-          onClick={() => useYouTubeMusic.setState({ menu: itemOf(playback) })}
-        >
-          <MoreGlyph size={28} />
-        </button>
+        <div className="ytm-now-end">
+          <button
+            type="button"
+            className={panel === 'upNext' ? 'ytm-pill on' : 'ytm-pill'}
+            aria-pressed={panel === 'upNext'}
+            onClick={() => useYouTubeMusic.setState({ panel: panel === 'upNext' ? null : 'upNext' })}
+          >
+            {words.upNext}
+          </button>
+          <button
+            type="button"
+            className="ytm-round"
+            aria-label={words.moreActions}
+            onClick={() => useYouTubeMusic.setState({ menu: itemOf(playback) })}
+          >
+            <MoreGlyph size={28} />
+          </button>
+        </div>
       </header>
       <div className="ytm-now-main">
         {panel ? (
@@ -317,34 +329,17 @@ export function NowPlaying() {
                 className="ytm-now-artist"
                 onClick={() => track.artist && openPage('artist', track.artist, track.artists)}
               >
-                {track.artists}
+                <Marquee watch={track.artists}>{track.artists}</Marquee>
               </button>
             ) : (
-              <span className="ytm-now-artist">{track.artists}</span>
+              <span className="ytm-now-artist">
+                <Marquee watch={track.artists}>{track.artists}</Marquee>
+              </span>
             )}
           </div>
-          <div className="ytm-now-chips">
-            <Likes playback={playback} />
-            {track.video && (
-              <button type="button" className="ytm-now-chip" onClick={() => startRadio(itemOf(playback))}>
-                <RadioGlyph size={22} />
-                {words.radio}
-              </button>
-            )}
-          </div>
-          <Progress playback={playback} />
-          <div className="ytm-controls">
-            <button
-              type="button"
-              className={playback.shuffle ? 'ytm-round on' : 'ytm-round'}
-              aria-label={words.shuffle}
-              aria-pressed={playback.shuffle}
-              onClick={toggleShuffle}
-            >
-              <ShuffleGlyph size={28} />
-            </button>
+          <div className="ytm-transport">
             <button type="button" className="ytm-round" aria-label={words.previous} onClick={() => skip(-1)}>
-              <PreviousGlyph size={38} />
+              <PreviousGlyph size={46} />
             </button>
             <button
               type="button"
@@ -352,37 +347,54 @@ export function NowPlaying() {
               aria-label={playback.playing ? words.pause : words.play}
               onClick={playOrPause}
             >
-              {playback.playing ? <PauseGlyph size={42} /> : <PlayGlyph size={42} />}
+              {playback.playing ? <PauseGlyph size={52} /> : <PlayGlyph size={52} />}
             </button>
             <button type="button" className="ytm-round" aria-label={words.next} onClick={() => skip(1)}>
-              <NextGlyph size={38} />
+              <NextGlyph size={46} />
+            </button>
+          </div>
+          <Progress playback={playback} />
+          <div className="ytm-now-tools">
+            <Likes playback={playback} />
+            <button
+              type="button"
+              className={playback.shuffle ? 'ytm-tool on' : 'ytm-tool'}
+              aria-label={words.shuffle}
+              aria-pressed={playback.shuffle}
+              onClick={toggleShuffle}
+            >
+              <ShuffleGlyph size={28} />
             </button>
             <button
               type="button"
-              className={playback.repeat === 'off' ? 'ytm-round' : 'ytm-round on'}
+              className={playback.repeat === 'off' ? 'ytm-tool' : 'ytm-tool on'}
               aria-label={words.repeat}
               aria-pressed={playback.repeat !== 'off'}
               onClick={cycleRepeat}
             >
               <RepeatGlyph size={28} one={playback.repeat === 'one'} />
             </button>
+            {(['lyrics', 'related'] as const).map((each) => (
+              <button
+                key={each}
+                type="button"
+                className={each === panel ? 'ytm-tool ytm-tool-text on' : 'ytm-tool ytm-tool-text'}
+                aria-pressed={each === panel}
+                onClick={() => useYouTubeMusic.setState({ panel: each === panel ? null : each })}
+              >
+                {words[each]}
+              </button>
+            ))}
+            {track.video && (
+              <button type="button" className="ytm-tool ytm-tool-text" onClick={() => startRadio(itemOf(playback))}>
+                <RadioGlyph size={22} />
+                {words.radio}
+              </button>
+            )}
           </div>
           <Volume playback={playback} />
         </div>
       </div>
-      <nav className="ytm-now-tabs">
-        {tabs.map((each) => (
-          <button
-            key={each}
-            type="button"
-            className={each === panel ? 'on' : ''}
-            aria-pressed={each === panel}
-            onClick={() => useYouTubeMusic.setState({ panel: each === panel ? null : each })}
-          >
-            {words[each]}
-          </button>
-        ))}
-      </nav>
     </div>
   )
 }

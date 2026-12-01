@@ -73,6 +73,17 @@ pub enum Command {
         uri: String,
         on: bool,
     },
+    /// WestPlay Lite: a song (`spotify:track:…`) added to the queue of the device playing.
+    Queue {
+        uri: String,
+    },
+    /// WestPlay Lite, Spotify Connect: play on another of the account's devices (`device`, the id Spotify gave
+    /// it in `Playback::devices`), or back on this one.
+    Transfer {
+        device: String,
+    },
+    /// WestPlay Lite: start a Jam (the answer comes in `Playback::jam`).
+    Jam,
 }
 
 impl Command {
@@ -117,6 +128,12 @@ pub enum Question {
 /// More of a page's songs from where its last answer said: a plain offset.
 fn is_offset(more: &str) -> bool {
     (1..=6).contains(&more.len()) && more.bytes().all(|b| b.is_ascii_digit())
+}
+
+/// A Connect device's id as Spotify gives it: letters, digits and a few joiners (a speaker's has `_` and `-`).
+fn is_device(device: &str) -> bool {
+    (8..=80).contains(&device.len())
+        && device.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b':'))
 }
 
 /// A Spotify song's address: `spotify:track:` and its 22-character id.
@@ -334,6 +351,40 @@ pub struct Playback {
     pub here: Option<bool>,
     #[serde(default)]
     pub next: Vec<Track>,
+    /// WestPlay Lite, Spotify Connect: the account's devices (names and kinds, for the picker on this screen).
+    #[serde(default)]
+    pub devices: Vec<Device>,
+    /// WestPlay Lite: the Jam this page started, if it did.
+    #[serde(default)]
+    pub jam: Option<Jam>,
+}
+
+/// One of the account's Spotify Connect devices.
+#[derive(Clone, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
+pub struct Device {
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    /// What it is, as Spotify says (`computer`, `smartphone`, `speaker`, `tv`, `automobile`…).
+    #[serde(default, rename = "type")]
+    pub kind: String,
+    /// Playing on it now.
+    #[serde(default)]
+    pub active: bool,
+    /// This page's own device (WestPlay's).
+    #[serde(default)]
+    pub here: bool,
+}
+
+/// A Jam, as far as it has got: asked for (`starting`), made (`link`, for the others to join by), or refused.
+#[derive(Clone, Debug, Default, PartialEq, serde::Deserialize, serde::Serialize)]
+pub struct Jam {
+    #[serde(default)]
+    pub starting: bool,
+    #[serde(default)]
+    pub failed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub link: Option<String>,
 }
 
 /// Whether the page is signed in, and playing.
@@ -484,6 +535,9 @@ impl Spotify {
             // A song's words, asked only of a song's address; more of a page's songs, only from an offset.
             Command::Ask { question: Question::Lyrics { uri }, .. } if !is_track(uri) => Ok(()),
             Command::Ask { question: Question::Collection { more: Some(more), .. }, .. } if !is_offset(more) => Ok(()),
+            // A song to queue is only a song's address; a device to play on, only a device's id.
+            Command::Queue { uri } if !is_track(uri) => Ok(()),
+            Command::Transfer { device } if !is_device(device) => Ok(()),
             _ if command.for_page() => self.view.post_json(&serde_json::to_string(command).unwrap_or_default()),
             _ => Ok(()),
         }
@@ -827,13 +881,30 @@ mod tests {
         let page = r##"{"playback":{"track":{"uri":"spotify:track:1","name":"Şımarık","artists":[{"uri":"spotify:artist:2","name":"Tarkan"}],
             "album":{"uri":"spotify:album:3","name":"Ölürüm Sana"},"image":null,"color":"#C01818","duration":240.5,"explicit":false,
             "saved":true},"context":{"uri":"spotify:album:3","name":"Ölürüm Sana","kind":"album"},"playing":true,"position":12.5,
-            "duration":240.5,"shuffle":false,"repeat":"all","volume":0.5,"next":[],"devices":[{"name":"Someone's phone"}]}}"##;
+            "duration":240.5,"shuffle":false,"repeat":"all","volume":0.5,"next":[],"devices":[{"id":"abcdef0123456789","name":"Someone's phone","type":"smartphone","active":false}],
+            "jam":{"link":"https://open.spotify.com/socialsession/abc123"}}}"##;
         let Some(Message::Playback(Some(playback))) = read_message(page) else { panic!("not a playback") };
         assert_eq!(playback.repeat, Repeat::All);
         let message = playback_message(Some(&playback));
         assert!(message.contains(r#""name":"Şımarık""#) && message.contains(r#""saved":true"#));
         assert!(message.contains(r#""volume":0.5"#), "the volume passes: {message}");
-        assert!(!message.contains("phone"), "devices never pass: {message}");
+        // WestPlay Lite: Spotify Connect's picker needs the account's devices (names, on this screen only).
+        assert!(message.contains(r#""name":"Someone's phone""#), "the devices pass for the picker: {message}");
+        assert_eq!(playback.devices.len(), 1);
+        assert_eq!(playback.devices[0].kind, "smartphone");
+        assert!(message.contains("socialsession/abc123"), "the Jam's link passes: {message}");
+    }
+
+    #[test]
+    fn reads_queue_connect_and_jam_commands() {
+        let queue: Command =
+            serde_json::from_str(r#"{"action":"queue","uri":"spotify:track:4cOdK2wGLETKBW3PvgPWqT"}"#).unwrap();
+        assert_eq!(queue, Command::Queue { uri: "spotify:track:4cOdK2wGLETKBW3PvgPWqT".into() });
+        let transfer: Command = serde_json::from_str(r#"{"action":"transfer","device":"abcdef0123456789"}"#).unwrap();
+        assert_eq!(transfer, Command::Transfer { device: "abcdef0123456789".into() });
+        assert_eq!(serde_json::from_str::<Command>(r#"{"action":"jam"}"#).unwrap(), Command::Jam);
+        assert!(is_device("0123456789abcdef0123456789abcdef01234567") && is_device("abcd1234_amzn_1"));
+        assert!(!is_device("short") && !is_device("a/../b/../c/../d") && !is_device(&"a".repeat(81)));
     }
 
     /// A song's words, asked of the hidden web player as the cab asks them (a search's songs). Muted; only

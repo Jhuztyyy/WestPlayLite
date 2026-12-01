@@ -39,6 +39,7 @@ import {
   toggleMute,
   useYouTube,
 } from './youtube'
+import { menuJustOpened, videoMenu } from './menu'
 
 /** How long the controls stay after the last touch, ms. */
 const CONTROLS_MS = 3000
@@ -233,7 +234,9 @@ function OpenPlayer() {
                 key={video.video}
                 type="button"
                 className={index === 0 ? 'yt-card now' : 'yt-card'}
+                {...videoMenu(video)}
                 onClick={() => {
+                  if (menuJustOpened()) return
                   setQueue(false)
                   if (index > 0) play(video)
                 }}
@@ -247,6 +250,10 @@ function OpenPlayer() {
         </div>
       ) : (
         <div className="yt-player-bottom">
+          {/* A narrow screen (the Scania 7"'s) has the time above the bar, not among the buttons (youtube.css). */}
+          <div className="yt-time-above">
+            {current.live || state?.live ? <span className="yt-badge live">{text.youtube.live}</span> : <Time />}
+          </div>
           <Progress />
           <div className="yt-controls">
             <button
@@ -352,9 +359,9 @@ function usePosition(): { time: number; duration: number } {
   const playing = state?.state === 1
   useEffect(() => {
     if (!playing) return
-    // WestPlay Lite: four times a second, not every display frame (the screen reaches the game at 15 a second, and
+    // WestPlay Lite: twice a second, not every display frame (the screen reaches the game at 15 a second, and
     // each tick re-draws the bar and the times).
-    const timer = setInterval(() => setNow(performance.now()), 250)
+    const timer = setInterval(() => setNow(performance.now()), 500)
     return () => clearInterval(timer)
   }, [playing])
   if (!state) return { time: 0, duration: 0 }

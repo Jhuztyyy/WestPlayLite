@@ -407,3 +407,42 @@ export function VolumeGlyph({ volume }: { volume: number }) {
     </svg>
   )
 }
+
+/** WestPlay Lite: Spotify Connect's glyph: a speaker's waves (the picture of the CarPlay Now Playing's last button). */
+export function ConnectGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="2.1" fill="currentColor" />
+      <path
+        d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+/** WestPlay Lite: a Jam's glyph: two listeners. */
+export function JamGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="9" cy="8.5" r="3.2" fill="none" stroke="currentColor" strokeWidth="1.9" />
+      <path
+        d="M3 19.5c.4-3.3 2.8-5 6-5s5.6 1.7 6 5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <path
+        d="M15.6 5.6a3 3 0 0 1 0 5.8M18.2 14.8c1.7.6 2.6 2 2.8 4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}

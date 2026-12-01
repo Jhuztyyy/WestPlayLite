@@ -180,6 +180,46 @@ pub struct InteractionSettings {
     pub mode: InteractionMode,
     #[serde(deserialize_with = "lenient")]
     pub sensitivity: Sensitivity,
+    /// WestPlay Lite (Controls: Volume step): how far each press of the volume keys turns the music.
+    #[serde(deserialize_with = "lenient")]
+    pub volume_step: VolumeStep,
+}
+
+/// How far each press of the volume keys turns the music, in percent: one of [`Self::CHOICES`] (a value from a file or
+/// the companion that isn't one is the default).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "u32", into = "u32")]
+pub struct VolumeStep(u32);
+
+impl VolumeStep {
+    pub const CHOICES: [u32; 4] = [1, 2, 5, 10];
+
+    pub fn new(percent: u32) -> Self {
+        if Self::CHOICES.contains(&percent) { Self(percent) } else { Self::default() }
+    }
+
+    pub fn percent(self) -> u32 {
+        self.0
+    }
+}
+
+impl From<u32> for VolumeStep {
+    fn from(percent: u32) -> Self {
+        Self::new(percent)
+    }
+}
+
+impl From<VolumeStep> for u32 {
+    fn from(step: VolumeStep) -> Self {
+        step.0
+    }
+}
+
+impl Default for VolumeStep {
+    /// 5%: what each press has always turned it.
+    fn default() -> Self {
+        Self(5)
+    }
 }
 
 /// How the interaction key is used: held while using the screen, or pressed once to start and again to stop
@@ -521,12 +561,31 @@ mod tests {
     }
 
     #[test]
+    fn the_volume_step_is_one_of_its_four_choices() {
+        assert_eq!(VolumeStep::default().percent(), 5);
+        for percent in VolumeStep::CHOICES {
+            assert_eq!(VolumeStep::new(percent).percent(), percent);
+        }
+        for other in [0, 3, 4, 7, 11, 100, u32::MAX] {
+            assert_eq!(VolumeStep::new(other), VolumeStep::default());
+        }
+        let parse = |json: &str| serde_json::from_str::<InteractionSettings>(json).unwrap();
+        assert_eq!(parse(r#"{"volumeStep": 10}"#).volume_step.percent(), 10);
+        assert_eq!(parse(r#"{"volumeStep": 3}"#).volume_step.percent(), 5);
+        assert_eq!(parse(r#"{"volumeStep": "loud"}"#).volume_step.percent(), 5);
+        // From before the setting: each press 5%.
+        assert_eq!(parse(r#"{"sensitivity": 1.5}"#).volume_step.percent(), 5);
+        assert_eq!(serde_json::to_value(VolumeStep::new(2)).unwrap(), serde_json::json!(2));
+    }
+
+    #[test]
     fn round_trips_through_the_file_format() {
         let settings = Settings {
             interaction: InteractionSettings {
                 key: KeyCode::new(0x05).unwrap(),
                 mode: InteractionMode::Toggle,
                 sensitivity: Sensitivity::new(1.6),
+                volume_step: VolumeStep::new(2),
             },
             keybinds: Keybinds {
                 volume_up: Binding { key: KeyCode::new(0x6b).unwrap(), with_interaction_key: false },

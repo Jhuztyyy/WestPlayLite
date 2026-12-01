@@ -46,6 +46,72 @@ export function transitionKind(launch: Launch | null): TransitionKind {
   return launch?.direction ?? 'switch'
 }
 
+/**
+ * WestPlay Lite's own open and close motion (replaces the View Transition above for the screen: that takes a picture
+ * of the whole screen twice, which a weak GPU turns into a second of nothing). The app window alone scales and
+ * fades (opacity and transform only, so the graphics card does it without the page's help, 200 ms in, 160 ms
+ * out), from where the player pressed. Nothing else on the screen is touched or snapshotted. The apps themselves
+ * are built after it ends (AppScreen's launch copy: `whenTransitionEnds`), so the page isn't busy while it runs.
+ */
+export type SlotMotion = 'open' | 'close'
+
+/** How long each takes, ms. Must match --lite-open-duration and --lite-close-duration in shell/transitions.css. */
+export const OPEN_MS = 200
+export const CLOSE_MS = 160
+
+/** The motion a change of screen has: an app opening (from Home, the Dashboard or another app), or closing. */
+export function motionFor(before: Route, after: Route): SlotMotion | null {
+  if (after.kind === 'app' && !(before.kind === 'app' && before.app === after.app)) return 'open'
+  if (before.kind === 'app' && after.kind !== 'app') return 'close'
+  return null
+}
+
+/** Whether the screen moves at all: not when the player asked the system for less motion, or turned it off
+ * here (`localStorage.westplayMotion = '0'` in the cab's console). */
+export function lightMotion(): boolean {
+  try {
+    if (window.localStorage.getItem('westplayMotion') === '0') return false
+    return !(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
+  } catch {
+    return true
+  }
+}
+
+/** When the motion now running ends (`performance.now()`), for `whenTransitionEnds`. */
+let settleAt = 0
+
+/** A motion of `ms` has begun: what waits for the screen to settle waits for it. */
+export function beginSettle(ms: number): void {
+  settleAt = performance.now() + ms
+}
+
+/** Where the player last pressed, in page pixels: the app opens from there and closes towards it. */
+let pressed: { x: number; y: number } | null = null
+
+/** Follows presses (one cheap listener, no layout): returns the function that stops it. */
+export function trackPointer(): () => void {
+  const note = (event: PointerEvent | MouseEvent) => {
+    pressed = { x: event.clientX, y: event.clientY }
+  }
+  window.addEventListener('pointerdown', note, { capture: true, passive: true })
+  window.addEventListener('mousedown', note, { capture: true, passive: true })
+  return () => {
+    window.removeEventListener('pointerdown', note, { capture: true })
+    window.removeEventListener('mousedown', note, { capture: true })
+  }
+}
+
+/** The CSS `transform-origin` for a window in `slot`: the press as a share of the slot (so it holds under the
+ * CarPlay area's own scale), kept inside it; the centre when nothing was pressed (a key, the game's button). */
+export function originIn(slot: HTMLElement): string {
+  const box = slot.getBoundingClientRect()
+  if (!pressed || box.width === 0 || box.height === 0) return '50% 50%'
+  const share = (value: number) => Math.min(100, Math.max(0, value))
+  const x = share(((pressed.x - box.left) / box.width) * 100)
+  const y = share(((pressed.y - box.top) / box.height) * 100)
+  return `${x.toFixed(1)}% ${y.toFixed(1)}%`
+}
+
 /** The transition name shared by the morphing icon and app window. */
 const APP_WINDOW = 'app-window'
 
@@ -105,15 +171,17 @@ export function afterRunningTransition(next: () => void): void {
   running.updateCallbackDone.catch(() => {}).finally(next)
 }
 
-/** WestPlay Lite: screen changes happen at once. A View Transition takes a picture of the whole screen and animates
- * two of them, which a weak GPU does in a second of nothing on the truck's screen (and its 15 frames a second show
- * little of an animation anyway). */
+/** WestPlay Lite: no View Transitions. One takes a picture of the whole screen and animates two of them, which a
+ * weak GPU does in a second of nothing on the truck's screen. The screen's own, lighter motion above takes its
+ * place (opacity and transform of the app window alone, done by CabinApp's `Screens`). */
 const INSTANT = true
 
 /** Calls `next` once the screen change animating now (if any) has finished, without hurrying it. */
 export function whenTransitionEnds(next: () => void): void {
   if (!running) {
-    next()
+    const wait = settleAt - performance.now()
+    if (wait <= 0) next()
+    else setTimeout(next, wait)
     return
   }
   running.finished.catch(() => {}).finally(next)
@@ -178,7 +246,11 @@ function intoSidebar(root: HTMLElement): void {
  */
 export function animateAppearance(update: () => void): void {
   const root = document.documentElement
-  if (INSTANT || typeof document.startViewTransition !== 'function' || (running && root.dataset.transition !== 'appearance')) {
+  if (
+    INSTANT ||
+    typeof document.startViewTransition !== 'function' ||
+    (running && root.dataset.transition !== 'appearance')
+  ) {
     update()
     return
   }

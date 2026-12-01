@@ -12,6 +12,15 @@ import type { MusicPlayer } from './musicWithGame'
 /** A volume step (owner 2026-10-21: 5%). */
 export const VOLUME_STEP = 0.05
 
+/** The steps the player can choose in Controls (percent): 1, 2, 5 or 10. */
+const VOLUME_STEP_CHOICES = [0.01, 0.02, 0.05, 0.1]
+
+/** The step (a share of the whole) for the host's `volumeStep` (percent): the player's choice, else the usual 5%. */
+export function toVolumeStep(percent: unknown): number {
+  const share = typeof percent === 'number' ? percent / 100 : NaN
+  return VOLUME_STEP_CHOICES.find((choice) => Math.abs(choice - share) < 1e-9) ?? VOLUME_STEP
+}
+
 /** A brightness step: a sixteenth of the slider, as a Mac's brightness keys step it (16 presses end to end). */
 export const BRIGHTNESS_STEP = 1 / 16
 
@@ -22,7 +31,7 @@ export interface VolumeShown {
 
 /** The keybinds for `players` (the cab's music apps). `press` acts on one; `stop` stops following them. */
 export function keybinds(players: readonly MusicPlayer[]): {
-  press(action: KeybindAction): VolumeShown | null
+  press(action: KeybindAction, step?: number): VolumeShown | null
   stop(): void
 } {
   let last: MusicPlayer | null = null
@@ -33,7 +42,7 @@ export function keybinds(players: readonly MusicPlayer[]): {
   )
   const current = () => players.find((player) => player.playingHere()) ?? last
   return {
-    press(action) {
+    press(action, step) {
       const player = current()
       if (!player) return null
       if (action === 'playPause') {
@@ -55,7 +64,7 @@ export function keybinds(players: readonly MusicPlayer[]): {
       const volume = player.volume()
       if (volume === null) return null
       stopFade(player.name)
-      const next = stepped(volume, action === 'volumeUp' ? 1 : -1)
+      const next = stepped(volume, action === 'volumeUp' ? 1 : -1, step)
       player.setVolume(next)
       return { volume: next }
     },

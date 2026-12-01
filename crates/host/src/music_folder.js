@@ -9,7 +9,8 @@
   audio.preload = 'auto'
   // Its sound taken into the page's own sound processing (the speakers): served for any page, as asked.
   audio.crossOrigin = 'anonymous'
-  const url = (file) => `https://westplay.music/${encodeURIComponent(file)}`
+  // A song in a playlist (a folder of the music folder) is `Playlist/Song.mp3`: each name is encoded, the slashes are not.
+  const url = (file) => `https://westplay.music/${file.split('/').map(encodeURIComponent).join('/')}`
 
   // The songs as asked (the folder's order), the order they play in (shuffled or not), and which plays.
   let asked = []

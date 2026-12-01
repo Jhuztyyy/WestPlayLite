@@ -50,6 +50,8 @@ interface YouTubeStore {
   searches: string[]
   /** The videos watched, newest first, and how far: for Continue watching. */
   watched: Watched[]
+  /** WestPlay Lite: the videos kept for later, newest first (on this PC, not on the YouTube account). */
+  watchLater: YouTubeVideo[]
   /** The player's volume, 0-100, for every video, and whether it's muted (the volume kept for after). */
   volume: number
   muted: boolean
@@ -106,6 +108,7 @@ export const QUALITIES = [
 /** How many searches and videos are kept. */
 const SEARCHES_KEPT = 8
 const WATCHED_KEPT = 24
+const WATCH_LATER_KEPT = 50
 
 export const useYouTube = create<YouTubeStore>()(
   persist(
@@ -125,6 +128,7 @@ export const useYouTube = create<YouTubeStore>()(
       rate: 1,
       searches: [],
       watched: [],
+      watchLater: [],
       volume: 100,
       muted: false,
       // Outside WestPlay (a plain browser) there's no host to say: the preview starts signed out.
@@ -139,6 +143,7 @@ export const useYouTube = create<YouTubeStore>()(
       partialize: (store) => ({
         searches: store.searches,
         watched: store.watched,
+        watchLater: store.watchLater,
         volume: store.volume,
         muted: store.muted,
         captions: store.captions,
@@ -149,7 +154,8 @@ export const useYouTube = create<YouTubeStore>()(
       }),
       // Kept by an earlier WestPlay (or edited): only what's sound.
       merge: (stored, current) => {
-        const { searches, watched, volume, muted, captions, quality, account } = (stored ?? {}) as Partial<YouTubeStore>
+        const { searches, watched, watchLater, volume, muted, captions, quality, account } = (stored ??
+          {}) as Partial<YouTubeStore>
         return {
           ...current,
           account: keptAccount(account) ?? current.account,
@@ -163,6 +169,9 @@ export const useYouTube = create<YouTubeStore>()(
             : [],
           watched: Array.isArray(watched)
             ? watched.filter((w) => typeof w?.video?.video === 'string').slice(0, WATCHED_KEPT)
+            : [],
+          watchLater: Array.isArray(watchLater)
+            ? watchLater.filter((v) => typeof v?.video === 'string').slice(0, WATCH_LATER_KEPT)
             : [],
         }
       },
@@ -279,6 +288,18 @@ export function receiveState(state: YouTubeState | null): void {
   // The page (re)loaded with YouTube running: its picture is under the page until something shows it.
   if (state && !reported && !open) command({ action: 'hide' })
   reported = state !== null
+  // A video the phone cast comes with its id alone: its title, who it's by and its picture come from the player's.
+  const named = useYouTube.getState().current
+  if (state && named && state.video === named.video && named.title === '' && state.title) {
+    useYouTube.setState({
+      current: {
+        ...named,
+        title: state.title,
+        channel: state.author,
+        thumbnail: named.thumbnail ?? `https://i.ytimg.com/vi/${named.video}/hqdefault.jpg`,
+      },
+    })
+  }
   const { current } = useYouTube.getState()
   // How far the video playing is, for Continue watching (a live stream has no "how far").
   if (state && current && state.video === current.video && !state.live && state.duration > 0) {
@@ -381,6 +402,43 @@ export function play(video: YouTubeVideo, fullScreen = true, queue?: Queue): voi
   command(resume ? { action: 'load', video: video.video, start: before.time } : { action: 'load', video: video.video })
   if (useYouTube.getState().queue) extendQueue()
   else fetchUpNext(video.video)
+}
+
+/** WestPlay Lite: the queue the player builds by hand (Play next, Add to queue), as a playlist of its own. */
+const OWN_QUEUE = 'westplay-queue'
+
+/**
+ * Puts `video` in the queue: next (after the one playing) or last. With no queue yet, one starts from the video
+ * playing and this one; with nothing playing, the video plays. A video already in it moves to where it's put.
+ */
+export function addToQueue(video: YouTubeVideo, next: boolean): void {
+  const { queue, current } = useYouTube.getState()
+  if (!current) {
+    play(video)
+    return
+  }
+  const others = (queue?.videos ?? [current]).filter((v) => v.video !== video.video || v.video === current.video)
+  if (video.video === current.video) return
+  const at = others.findIndex((v) => v.video === current.video)
+  const index = next ? at + 1 : others.length
+  const videos = [...others.slice(0, index), video, ...others.slice(index)]
+  useYouTube.setState({
+    queue: {
+      playlist: queue?.playlist ?? OWN_QUEUE,
+      title: queue?.title ?? 'Queue',
+      videos,
+      more: queue?.more ?? null,
+    },
+  })
+}
+
+/** Keeps `video` for later, or lets it go if it's kept. */
+export function toggleWatchLater(video: YouTubeVideo): void {
+  useYouTube.setState((store) => ({
+    watchLater: store.watchLater.some((v) => v.video === video.video)
+      ? store.watchLater.filter((v) => v.video !== video.video)
+      : [video, ...store.watchLater].slice(0, WATCH_LATER_KEPT),
+  }))
 }
 
 /** WestPlay Lite: the video a phone cast, while it's the one playing. */

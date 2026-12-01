@@ -55,3 +55,26 @@ describe('a cast video about to end', () => {
     expect(castEnding(null, 'AAAAAAAAAAA', 199)).toBe(false)
   })
 })
+
+describe('the title of a video a phone cast', () => {
+  it('comes from the player once it says what it plays', async () => {
+    vi.stubGlobal('window', {})
+    vi.stubGlobal('location', { search: '' })
+    const { playCast, receiveState, useYouTube } = await import('./youtube')
+    playCast(video('DDDDDDDDDDD'))
+    expect(useYouTube.getState().current?.title).toBe('')
+    receiveState({
+      video: 'DDDDDDDDDDD',
+      title: 'A song',
+      author: 'An artist',
+      live: false,
+      state: 1,
+      time: 1,
+      duration: 200,
+    } as never)
+    const current = useYouTube.getState().current
+    expect(current?.title).toBe('A song')
+    expect(current?.channel).toBe('An artist')
+    expect(current?.thumbnail).toBe('https://i.ytimg.com/vi/DDDDDDDDDDD/hqdefault.jpg')
+  })
+})

@@ -1085,6 +1085,23 @@
       favorites.set(id, Boolean(on))
       tellPlayback()
     },
+    // WestPlay Lite: a song, album or playlist queued after the one playing (`next`), or at the end of the queue,
+    // as Apple's own "Play Next" and "Play Later" (MusicKit's `playNext` and `playLater`).
+    queue: async ({ id, next }) => {
+      const music = await ready
+      const [type, key] = split(id)
+      const descriptor = QUEUES[type]?.(key)
+      if (!descriptor || type === 'stations' || type === 'library-stations') throw new Error('nothing to queue')
+      if (!music.queue?.items?.length) {
+        // Nothing queued yet: it plays, as pressing it would.
+        await music.setQueue({ ...descriptor, startPlaying: true })
+      } else if (next) {
+        await music.playNext(descriptor)
+      } else {
+        await music.playLater(descriptor)
+      }
+      tellPlayback()
+    },
     add: async ({ id }) => {
       const [type, key] = split(id)
       await api('/v1/me/library', { [`ids[${type}]`]: key }, 'POST')

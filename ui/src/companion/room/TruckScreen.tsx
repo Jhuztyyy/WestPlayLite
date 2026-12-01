@@ -58,7 +58,7 @@ export function TruckScreen({
                   justifyContent: 'center',
                 }}
               >
-                <img src="/westplay.png" alt="WestPlay" style={{ width: 64, height: 64, opacity: 0.85 }} />
+                <img src="/westplay.png" alt="WestPlay Lite" style={{ width: 64, height: 64, opacity: 0.85 }} />
               </div>
               {scanning && <div className="ts-scan" />}
               <BannerView banner={banner} />

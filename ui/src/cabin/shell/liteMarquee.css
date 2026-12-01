@@ -1,0 +1,24 @@
+/* WestPlay Lite's scrolling text (LiteMarquee.tsx): a line cut at its room's edge, and moved by a transform only when it
+   is too long. Never wider than its room (a nowrap line has the width of its text, which pushed long titles out of
+   their column and cut them at both ends). */
+.lite-marquee {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lite-marquee-line {
+  display: inline-block;
+}
+
+/* A line that moves has no ellipsis to show (it is reached by moving), and its layer exists only then. */
+.lite-marquee[data-scroll='true'] {
+  text-overflow: clip;
+}
+
+.lite-marquee[data-scroll='true'] .lite-marquee-line {
+  will-change: transform;
+}

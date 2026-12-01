@@ -1,0 +1,39 @@
+/* Controls: Volume step (1%, 2%, 5% or 10%): four buttons in a row, the chosen one filled. */
+.lite-steps {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgb(120 120 128 / 0.2);
+}
+
+.lite-step {
+  min-width: 52px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lite-step.on {
+  background: var(--blue, #0a84ff);
+  color: #fff;
+}
+
+/* Under its row's words, across the card. */
+.lite-steps-wide {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0 16px 14px;
+}
+
+.lite-steps-wide .lite-step {
+  min-width: 0;
+}

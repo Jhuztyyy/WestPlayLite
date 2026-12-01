@@ -1,7 +1,105 @@
 # Changelog
 
-What changed in each release of WestPlay. The newest release's notes are what the app shows when it offers the
-update.
+What changed in each release of WestPlay Lite, the unofficial lighter fork, and below it in each release of the
+original WestPlay it is made from. WestPlay Lite never looks for updates (the releases it would find are the
+original's), so its notes are here, not in the app.
+
+## WestPlay Lite 1.0.0 (2026-11-28)
+Made from WestPlay 2.4.1 for weak PCs (built and tried on an i5-8250U with Intel UHD 620 and Radeon 530 graphics).
+Everything not named here is as in WestPlay 2.4.1.
+
+Removed
+- The Maps, Phone, Messages, Calendar and Weather apps, the Dashboard's map, turn-by-turn and destination cards, and
+  its weather card, with the code that drew them. The map builder no longer runs (it spent minutes of processor and
+  gigabytes of disk building maps while the game was closed), and the companion has no Map page or map step in its
+  first-run setup. The game's own navigation does the navigating.
+- The update check: WestPlay Lite is never offered, or replaced by, an original WestPlay release.
+
+Added
+- Now Playing as CarPlay's: the song, who it's by and its album at the left, previous, play or pause and next, how far
+  into the song it is and how much is left, shuffle and repeat; the cover at the right. A flat card: no blurred
+  copy of the cover behind it, no sliding text, and the time moves once a second. The Dashboard's card is laid out so,
+  and so are the Now Playing screens of the apps themselves: Spotify's (Back and Queue & Jam on top; Add, Shuffle,
+  Repeat and Spotify Connect under the time; lyrics in the cover's place), YouTube Music's (likes, shuffle, repeat,
+  lyrics, related, radio and volume under the time, Up next as the pill on top) and Player's (shuffle, repeat and
+  volume). Apple Music keeps its own look.
+- Spotify's Now Playing has CarPlay's frosted backdrop (the cover, shrunk to 16 by 9 pixels and stretched over the
+  screen, softened once: a still picture drawn once per song, nothing re-blurred as it plays) and the song, artist and album
+  centred on one another. With the lyrics showing, the song, its controls and the time stay beside them (the words
+  scroll in a room of their own; they no longer push the title off the screen).
+- The sidebar shows the recently opened apps, newest first (as CarPlay's), instead of one app of each kind.
+- The context menus are large and high-contrast (dark, 24 px text, rows 64 px tall, a dim behind them), the same in
+  every look, with a bigger "⋯" button.
+- Queue and Spotify Connect: Spotify's songs have a menu (press and hold, right-click or the "⋯" button) with Add to
+  queue, Add to Liked Songs, Go to artist and Go to album. Queue & Jam opens a sheet with the queue, your Spotify
+  Connect devices (press one and what plays moves there, or back to WestPlay Lite), the volume and Start a Jam, which
+  shows the link to share. Spotify has no public way to start a Jam: it is asked for as Spotify's own web player
+  does, and the sheet says so if it doesn't work from here. Spotify's device names now reach the screen for the
+  picker (shown there, kept nowhere). Apple Music's songs have the same kind of menu: Play next, Add to queue,
+  Favorite, Add to Library, Go to artist and Go to album (Apple Music has no Jam or Connect).
+- Cast from your phone: WestPlay Lite shows in YouTube's cast list on your phone (Truck Screen page: YouTube cast,
+  test; it asks Windows to allow the network the first time), and what you cast plays on the truck's screen, with its
+  title and who it's by. Pausing, playing and moving within the video on the phone do the same on the truck's screen,
+  the next video of the phone's queue follows, and nothing starts, or goes on to the next, while the game is paused or
+  minimised. The phone shows it as WestPlay Lite.
+- YouTube: press and hold a video (or right-click it) for its menu: Play now, Play next, Add to queue, Add to Watch
+  later. Watch later is kept on this PC, with its own row on Home.
+- The companion's X puts it in the tray (by the clock) and WestPlay Lite carries on; its menu opens it or quits.
+- Truck Screen page: Truck speakers (the sound placed on the truck's own speakers, off by default), Game first (WestPlay
+  Lite runs at a lower Windows priority than the game), and the graphics card chosen there is used (it wasn't).
+- The apps are loaded on demand: each one's script and style are read the first time it is opened, and in the
+  background a few seconds after the screen has settled (one at a time, while the page is idle), instead of all seven
+  at start. The page's first style sheet is 64 KB, not 200 KB, and its script 15% smaller.
+- Apple Music's header-contrast check runs twice a second, not five times, and the cursor's colour check once a
+  second while it stays, not four times (each reads the page's layout and styles).
+- Apps open and close with a short motion of their own: the app's window scales and fades (200 ms in, 160 ms out)
+  from where you pressed and back towards it, by opacity and scale alone, and a closing app stays as it is (it isn't
+  built again). The first build of an app waits until the motion ends. It stays still when Windows asks for reduced
+  motion, or with `localStorage.westplayMotion = '0'`.
+- New in Controls: *Volume step*, how far each press of the volume keys turns the music (1%, 2%, 5% or 10%; 5%, as
+  it has always been, until you choose).
+- Player: the folders in the game's music folder are its playlists, and *Songs* lists the songs in them too. A new
+  *Songs | Playlists* switch under the title; a playlist opens as a page of its own (Play and Shuffle play that
+  playlist, Back returns). The songs of a folder inside a playlist's folder are in that playlist too; links to other
+  folders aren't followed, nor are folders whose name begins with a dot, and it lists 20,000 songs at most.
+- Long song names and artists scroll (a marquee) when they don't fit, instead of being cut off or running out of their
+  column: Spotify's Now Playing (song, artist and album), YouTube Music's and Player's artist lines, the Dashboard's
+  artist and album. A line that fits does nothing at all; one that doesn't moves by a transform alone (the graphics
+  card does it), resting 2.6 seconds at each end so the page is still most of the time, only while it's in sight,
+  and not at all when Windows asks for less motion (an ellipsis then).
+- The Dashboard's player has the cover's frost behind it (the same still 16 by 9 picture of Now Playing's, one tiny
+  drawing per song, nothing blurred at the page's full size) over a card of dark glass, so it reads over any wallpaper.
+- WestPlay Lite 1.0.0 (2.4.1) as its name and version, in the window, the tray, the installer and the companion.
+
+Faster
+- The screen the game shows is handed over 15 times a second (the original's 60), the game's readings to the page 5 times a
+  second (20), and other players around you once a second (30): the processor and graphics card do less while you drive.
+- YouTube plays at 480p until you pick another quality; its equalizer bars, skeleton placeholders and breathing glows
+  no longer loop; the song's time in every player ticks twice a second (lyrics that follow the song line by line, 4
+  times), not on every frame; nothing counts the page's frames unless asked to. Apple Music's backdrop blur is
+  lighter, with no colour pass.
+- The Dashboard's bar and Music's no longer glide between the clock's ticks: a bar that moves all the time is a page that
+  is drawn and captured all the time, and now it steps once a second.
+- Screen changes are no longer View Transitions (two pictures of the whole screen animated against each other): the
+  second of nothing on the truck's screen when a video starts is gone.
+
+Fixed
+- After a truck with the tablet, a truck with WestPlay on its own screen shows its brand's logo the first time you turn
+  the electrics on (the game says which screen it has drawn only after they are on, so the tablet's was still the one
+  known: the layout arriving then now turns that boot into the logo).
+- YouTube's player fits the Scania 7" (and any screen as narrow, about 950 units across or less): its time no longer
+  wraps into three lines, nor its last button off the edge; on those screens the time sits above the bar and the
+  volume is its button (it mutes), as on YouTube's own phone player.
+- Changing the volume with your keys no longer shows the volume pill over a player's own volume slider: with its Now
+  Playing open (Spotify's with its Queue & Jam sheet), the slider shows it.
+- A long song name was not kept within its column in Spotify's Now Playing: it ran past it and was cut at both ends.
+- Now Playing's song, artist and album are centred in their column, on the centre of the controls under them, for every
+  song (they were centred on one another with the block at the left edge, which looked off whenever the song was not
+  the widest line). The same in YouTube Music's and Player's.
+- The companion's layout (a copy of the truck screen overlapped its pages).
+- The boot screen's truck logos are back (they were not part of the source and need the original's `brand-logos`).
+- Casting: the phone staying connected while a video is chosen, and a cast video's own end no longer starts YouTube's
+  own next video for a moment before the phone's.
 
 ## 2.4.1 (2026-11-17)
 - Liquid Glass, as on iOS 26: the sidebar, the Dashboard's widgets, Apple Music's bar, buttons, mini player and

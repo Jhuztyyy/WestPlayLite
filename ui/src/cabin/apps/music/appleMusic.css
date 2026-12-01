@@ -2026,3 +2026,15 @@
   text-align: center;
   color: var(--text-dim);
 }
+
+/* WestPlay Lite: a song's row with its "more" button (the context menu). */
+.shell .am-song-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.shell .am-song-line > .am-song {
+  flex: 1;
+  min-width: 0;
+}

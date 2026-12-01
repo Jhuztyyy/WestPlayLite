@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { keybinds, stepped } from './keybinds'
+import { keybinds, stepped, toVolumeStep, VOLUME_STEP } from './keybinds'
 import type { MusicPlayer } from './musicWithGame'
 
 /** A player at `volume`, playing here or not; `start()` as it begins playing here. */
@@ -63,7 +63,7 @@ describe('keybinds', () => {
     expect(binds.press('volumeUp')).toEqual({ volume: 0.55 })
   })
 
-  it("changes the song of the player playing here as its own Next and Back, a volume key held", () => {
+  it('changes the song of the player playing here as its own Next and Back, a volume key held', () => {
     const spotify = player(0.5)
     const youtube = player(0.8, true)
     const binds = keybinds([spotify.it, youtube.it])
@@ -102,5 +102,19 @@ describe('volume steps', () => {
     expect(stepped(1, 1)).toBe(1)
     expect(stepped(0.02, -1)).toBe(0)
     expect(stepped(0, -1)).toBe(0)
+  })
+})
+
+describe('the volume step the player chooses', () => {
+  it('turns the volume by 1, 2, 5 or 10 percent a press', () => {
+    expect(stepped(0.6, 1, toVolumeStep(1))).toBeCloseTo(0.61)
+    expect(stepped(0.6, -1, toVolumeStep(2))).toBeCloseTo(0.58)
+    expect(stepped(0.6, 1, toVolumeStep(5))).toBeCloseTo(0.65)
+    expect(stepped(0.6, 1, toVolumeStep(10))).toBeCloseTo(0.7)
+    expect(stepped(0.95, 1, toVolumeStep(10))).toBe(1)
+  })
+
+  it('is the usual 5% for anything else (a host that does not say, or a value that is not a choice)', () => {
+    for (const other of [undefined, null, 'loud', 0, 3, 7, 50, NaN]) expect(toVolumeStep(other)).toBe(VOLUME_STEP)
   })
 })

@@ -62,7 +62,7 @@ export const words: Words = {
     notInGame: '게임에 없음',
     scania7: 'Scania S·R – 7인치 화면',
     scaniaSmartDash: 'Scania S·R – Smart Dash',
-    anyTruckTablet: '모든 트럭 – WestPlay 태블릿 장착',
+    anyTruckTablet: '모든 트럭 – WestPlay Lite 태블릿 장착',
     profiles: '프로필',
     profileCount: { other: '프로필 {n}개' },
     noProfiles: '아직 프로필이 없어요',
@@ -74,8 +74,8 @@ export const words: Words = {
       'WestPlay는 마지막으로 플레이한 프로필부터 차례로, 프로필마다 지도를 하나씩 준비해요. 지도는 게임이 꺼져 있을 때 준비돼요.',
   },
   install: {
-    title: 'WestPlay 설치',
-    titleDone: 'WestPlay 설치 완료',
+    title: 'WestPlay Lite 설치',
+    titleDone: 'WestPlay Lite 설치 완료',
     sub: 'WestPlay는 게임에 플러그인을 추가해요. 게임을 켤 때마다 이 플러그인이 WestPlay의 트럭 화면을 불러오므로 MOD 관리자에서 켤 것은 없어요. 게임 자체의 파일은 건드리지 않으며, WestPlay를 제거하면 모두 지워져요.',
     install: '설치',
     tryAgain: '다시 시도',
@@ -84,7 +84,7 @@ export const words: Words = {
     pluginDetail: '트럭 화면에 WestPlay를 띄워요',
     banners: {
       installing: { title: '설치하는 중…' },
-      done: { title: 'WestPlay 설치 완료', text: '게임 준비가 끝났어요' },
+      done: { title: 'WestPlay Lite 설치 완료', text: '게임 준비가 끝났어요' },
       permission: { title: '권한이 필요해요', text: 'Windows가 한 번 물어봐요' },
       inUse: { title: '게임을 종료하세요', text: '게임이 플러그인을 쓰고 있어요' },
       failed: { title: '설치를 마치지 못했어요', text: '자세한 내용은 왼쪽을 확인하세요' },
@@ -179,7 +179,7 @@ export const words: Words = {
     steps: [
       {
         title: '게임 시작',
-        text: '“확장된 SDK 기능을 사용하기 위한 요청이 감지되었습니다.”라는 메시지가 나오면 “확인”을 선택하세요. WestPlay 때문에 나오는 메시지예요.',
+        text: '“확장된 SDK 기능을 사용하기 위한 요청이 감지되었습니다.”라는 메시지가 나오면 “확인”을 선택하세요. WestPlay Lite 때문에 나오는 메시지예요.',
       },
       {
         title: '트럭에 타기',
