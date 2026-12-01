@@ -4,7 +4,7 @@ What changed in each release of WestPlay Lite, the unofficial lighter fork, and 
 original WestPlay it is made from. WestPlay Lite never looks for updates (the releases it would find are the
 original's), so its notes are here, not in the app.
 
-## WestPlay Lite 1.0.0 (2026-11-28)
+## WestPlay Lite 1.0.0 (2026-12-01)
 Made from WestPlay 2.4.1 for weak PCs (built and tried on an i5-8250U with Intel UHD 620 and Radeon 530 graphics).
 Everything not named here is as in WestPlay 2.4.1.
 
